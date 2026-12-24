@@ -161,7 +161,7 @@
   <script>
     // 🛠️ GitHub 儲存庫配置（透過 API 自動遍歷）
     const GH_USER = "mobsp";
-    const GH_REPO = "";
+    const GH_REPO = "mobsp.github.io";
     const TARGET_FOLDER = "tol";
 
     // 基礎路徑與預覽圖設定
@@ -173,6 +173,8 @@
     
     // 全域工具儲存陣列
     let allTools = [];
+    // 掃描是否失敗（API 404/限流/斷網時為 true，畫面顯示錯誤而非空白）
+    let scanFailed = false;
 
     /**
      * 遞迴掃描 GitHub 資料夾內所有 HTML 檔案
@@ -217,6 +219,7 @@
         }
       } catch (error) {
         console.error("掃描儲存庫發生錯誤:", error);
+        scanFailed = true;
       }
     }
 
@@ -224,6 +227,10 @@
     function render(list) {
       grid.innerHTML = ""; 
       
+      if (scanFailed && list.length === 0) {
+        grid.innerHTML = `<div style="grid-column: 1/-1; color: var(--muted); text-align: center; padding: 2rem;">掃描失敗：無法讀取儲存庫目錄（GitHub API 無回應或已達上限），請檢查網路後重新整理。</div>`;
+        return;
+      }
       if (list.length === 0) {
         grid.innerHTML = `<div style="grid-column: 1/-1; color: var(--muted); text-align: center; padding: 2rem;">沒有找到相符的線上工具</div>`;
         return;

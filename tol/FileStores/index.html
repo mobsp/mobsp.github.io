@@ -272,3 +272,226 @@
         <div class="search-bar">
             <svg><use href="#icon-search"></use></svg>
             <input type="text" id="search-input" placeholder="搜尋檔案庫">
+        </div>
+        <div class="segment-control" id="segment-control">
+            <div class="segment-btn active" data-seg="all">全部</div>
+            <div class="segment-btn" data-seg="folder">資料夾</div>
+            <div class="segment-btn" data-seg="image">圖片</div>
+            <div class="segment-btn" data-seg="code">程式碼</div>
+            <div class="segment-btn" data-seg="doc">文件</div>
+        </div>
+    </div>
+
+    <div class="scroll-area" id="scroll-area">
+        <div class="main-content" id="main-content"></div>
+        <div class="empty-state" id="empty-state">
+            <svg><use href="#icon-folder"></use></svg>
+            <div id="empty-text">找不到相符的檔案</div>
+        </div>
+        <a class="footer-copyright" href="https://mobsp.qzz.io/">© 2026 Ⲙ𝔬ⲃ¡ⳝ𝔭ⲁⲁ𝔠ⲉ</a>
+    </div>
+
+    <div class="tab-bar">
+        <div class="tab-item active" id="tab-browse"><svg><use href="#icon-grid"></use></svg>檔案庫</div>
+        <div class="tab-item" id="tab-list"><svg><use href="#icon-list"></use></svg>清單</div>
+        <div class="tab-item" id="tab-add"><svg><use href="#icon-add-folder"></use></svg>新增</div>
+        <div class="tab-item" id="tab-select"><svg><use href="#icon-check"></use></svg>選取</div>
+    </div>
+
+    <div class="overlay" id="overlay">
+        <div class="bottom-sheet" id="bottom-sheet"></div>
+        <div class="dialog" id="dialog">
+            <div class="dialog-title" id="dialog-title">新增資料夾</div>
+            <input type="text" class="dialog-input" id="dialog-input" placeholder="資料夾名稱">
+            <div class="dialog-actions">
+                <div class="dialog-btn" id="dialog-cancel">取消</div>
+                <div class="dialog-btn bold" id="dialog-confirm">建立</div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // 檔案庫資料：本機 localStorage 為準，首次開啟用內建目錄
+    var STORE_KEY = 'filestores_items_v1';
+    var DEFAULT_FILES = [
+        { name: '開發文件', type: 'folder', size: '—', date: '2026-12-20' },
+        { name: '設計稿', type: 'folder', size: '—', date: '2026-12-20' },
+        { name: '首頁截圖.png', type: 'image', size: '1.2 MB', date: '2026-12-21' },
+        { name: '輪播圖-2.jpg', type: 'image', size: '860 KB', date: '2026-12-21' },
+        { name: 'index.html', type: 'code', size: '48 KB', date: '2026-12-24' },
+        { name: 'sw.js', type: 'code', size: '3 KB', date: '2026-12-24' },
+        { name: 'style.css', type: 'code', size: '12 KB', date: '2026-12-24' },
+        { name: '使用說明.md', type: 'doc', size: '4 KB', date: '2026-12-20' },
+        { name: '更新日誌.md', type: 'doc', size: '2 KB', date: '2026-12-24' }
+    ];
+    var files = loadFiles();
+    var view = 'grid';       // grid | list
+    var segment = 'all';
+    var keyword = '';
+    var selecting = false;
+    var selected = {};
+
+    function loadFiles() {
+        try {
+            var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+            if (Array.isArray(saved)) return saved;
+        } catch (e) {}
+        return DEFAULT_FILES.slice();
+    }
+    function saveFiles() {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(files)); } catch (e) {}
+    }
+    function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function iconFor(type) {
+        return type === 'folder' ? '#icon-folder' : type === 'image' ? '#icon-image' : type === 'code' ? '#icon-code' : '#icon-folder';
+    }
+    function filtered() {
+        return files.filter(function (f) {
+            if (segment !== 'all' && f.type !== segment) return false;
+            if (keyword && f.name.toLowerCase().indexOf(keyword) === -1) return false;
+            return true;
+        });
+    }
+    function render() {
+        var list = filtered();
+        var main = document.getElementById('main-content');
+        var empty = document.getElementById('empty-state');
+        main.innerHTML = '';
+        empty.style.display = list.length ? 'none' : 'flex';
+        document.getElementById('empty-text').textContent = keyword ? '找不到「' + keyword + '」相關檔案' : '這個分類目前沒有檔案';
+        var wrap = document.createElement('div');
+        wrap.className = view === 'grid' ? 'grid-view' : 'list-view';
+        list.forEach(function (f, i) {
+            var el = document.createElement('div');
+            el.className = view === 'grid' ? 'grid-item' : 'list-item';
+            if (selected[i]) el.classList.add('selected');
+            var icon = '<svg><use href="' + iconFor(f.type) + '"></use></svg>';
+            if (view === 'grid') {
+                el.innerHTML = '<div class="checkbox' + (selected[i] ? ' checked' : '') + '"></div>' +
+                    '<div class="preview">' + icon + '</div>' +
+                    '<div class="info"><div class="title">' + escapeHtml(f.name) + '</div></div>';
+            } else {
+                el.innerHTML = '<div class="checkbox' + (selected[i] ? ' checked' : '') + '"></div>' +
+                    '<div class="icon">' + icon + '</div>' +
+                    '<div class="info"><div class="title">' + escapeHtml(f.name) + '</div>' +
+                    '<div class="subtext">' + escapeHtml(f.size) + ' · ' + escapeHtml(f.date) + '</div></div>';
+            }
+            el.addEventListener('click', function () { onItemClick(f, i, el); });
+            wrap.appendChild(el);
+        });
+        main.appendChild(wrap);
+        document.getElementById('tab-browse').classList.toggle('active', view === 'grid');
+        document.getElementById('tab-list').classList.toggle('active', view === 'list');
+    }
+    function onItemClick(f, i, el) {
+        if (selecting) {
+            if (selected[i]) { delete selected[i]; } else { selected[i] = true; }
+            render();
+            return;
+        }
+        openSheet([
+            { label: f.name, icon: iconFor(f.type), action: null },
+            { label: '類型：' + f.type + '　大小：' + f.size + '　日期：' + f.date, icon: '#icon-list', action: null },
+            { label: '刪除此項目', icon: '#icon-trash', danger: true, action: function () {
+                files = files.filter(function (x) { return x !== f; });
+                saveFiles(); closeSheet(); render();
+            } }
+        ]);
+    }
+    function openSheet(items) {
+        var sheet = document.getElementById('bottom-sheet');
+        sheet.innerHTML = '';
+        items.forEach(function (it) {
+            var row = document.createElement('div');
+            row.className = 'sheet-menu-item' + (it.danger ? ' danger' : '');
+            row.innerHTML = '<svg><use href="' + it.icon + '"></use></svg>' + escapeHtml(it.label);
+            if (it.action) row.addEventListener('click', it.action);
+            sheet.appendChild(row);
+        });
+        document.getElementById('dialog').classList.remove('show');
+        document.getElementById('overlay').classList.add('show');
+    }
+    function closeSheet() {
+        document.getElementById('overlay').classList.remove('show');
+        document.getElementById('dialog').classList.remove('show');
+    }
+    function openDialog() {
+        document.getElementById('dialog-input').value = '';
+        document.getElementById('bottom-sheet').innerHTML = '';
+        document.getElementById('overlay').classList.add('show');
+        document.getElementById('dialog').classList.add('show');
+        setTimeout(function () { document.getElementById('dialog-input').focus(); }, 100);
+    }
+    function setSelecting(on) {
+        selecting = on;
+        selected = {};
+        document.body.classList.toggle('selection-mode', on);
+        document.getElementById('btn-left').style.display = on ? 'none' : '';
+        document.getElementById('btn-right').style.display = on ? 'none' : '';
+        document.getElementById('btn-cancel-select').style.display = on ? 'block' : 'none';
+        document.getElementById('btn-done-select').style.display = on ? 'block' : 'none';
+        document.getElementById('nav-title').textContent = on ? '選取項目' : '檔案庫';
+        render();
+    }
+    function deleteSelected() {
+        var idx = Object.keys(selected).map(Number);
+        if (!idx.length) { closeSheet(); return; }
+        files = files.filter(function (_, i) { return idx.indexOf(i) === -1; });
+        saveFiles(); setSelecting(false); closeSheet();
+    }
+
+    document.getElementById('search-input').addEventListener('input', function () {
+        keyword = this.value.trim().toLowerCase();
+        render();
+    });
+    document.getElementById('segment-control').addEventListener('click', function (e) {
+        var btn = e.target.closest('.segment-btn');
+        if (!btn) return;
+        document.querySelectorAll('.segment-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        segment = btn.getAttribute('data-seg');
+        render();
+    });
+    document.getElementById('btn-left').addEventListener('click', function () {
+        openSheet([
+            { label: '新增資料夾', icon: '#icon-add-folder', action: function () { closeSheet(); openDialog(); } },
+            { label: '切換為' + (view === 'grid' ? '清單' : '格狀') + '檢視', icon: '#icon-grid', action: function () { view = view === 'grid' ? 'list' : 'grid'; closeSheet(); render(); } },
+            { label: '選取模式', icon: '#icon-check', action: function () { closeSheet(); setSelecting(true); } }
+        ]);
+    });
+    document.getElementById('btn-right').addEventListener('click', function () {
+        openSheet([
+            { label: '選取模式', icon: '#icon-check', action: function () { closeSheet(); setSelecting(true); } },
+            { label: '刪除所選項目', icon: '#icon-trash', danger: true, action: deleteSelected },
+            { label: '重置為預設檔案', icon: '#icon-tool', action: function () { files = DEFAULT_FILES.slice(); saveFiles(); closeSheet(); render(); } }
+        ]);
+    });
+    document.getElementById('tab-browse').addEventListener('click', function () { view = 'grid'; render(); });
+    document.getElementById('tab-list').addEventListener('click', function () { view = 'list'; render(); });
+    document.getElementById('tab-add').addEventListener('click', openDialog);
+    document.getElementById('tab-select').addEventListener('click', function () { setSelecting(true); });
+    document.getElementById('btn-cancel-select').addEventListener('click', function () { setSelecting(false); });
+    document.getElementById('btn-done-select').addEventListener('click', function () { setSelecting(false); });
+    document.getElementById('overlay').addEventListener('click', function (e) {
+        if (e.target === this) closeSheet();
+    });
+    document.getElementById('dialog-cancel').addEventListener('click', closeSheet);
+    document.getElementById('dialog-confirm').addEventListener('click', function () {
+        var name = document.getElementById('dialog-input').value.trim();
+        if (!name) return;
+        files.unshift({ name: name, type: 'folder', size: '—', date: new Date().toISOString().slice(0, 10) });
+        saveFiles(); closeSheet(); render();
+    });
+    document.getElementById('dialog-input').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') document.getElementById('dialog-confirm').click();
+    });
+    document.getElementById('scroll-area').addEventListener('scroll', function () {
+        document.getElementById('navbar').classList.toggle('scrolled', this.scrollTop > 0);
+    });
+
+    render();
+</script>
+</body>
+</html>

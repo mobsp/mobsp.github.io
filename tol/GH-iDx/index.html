@@ -138,7 +138,6 @@
     </style>
     <link rel="alternate" hreflang="x-default" href="https://mobsp.qzz.io/tol/gh-idx/index.html">
     <link rel="preconnect" href="https://gstatic.com" crossorigin="">
-    <script type="module">import {onLCP,onFID,onCLS} from 'https://unpkg.com';</script>
     <meta property="og:type" content="website">
     
 <meta name="description" content="莫比空間｜Ⲙ𝔬ⲃ¡ⳝ𝔭ⲁ𝔠ⲉ - GIX | MOBSP"><link rel="canonical" href="https://mobsp.qzz.io/tol/gh-idx/index.html"><meta property="og:title" content="莫比空間｜Ⲙ𝔬ⲃ¡ⳝ𝔭ⲁ𝔠ⲉ - GIX"><meta property="og:description" content="莫比空間｜Ⲙ𝔬ⲃ¡ⳝ𝔭ⲁ𝔠ⲉ - GIX | MOBSP"><meta property="og:url" content="https://mobsp.qzz.io/tol/gh-idx/index.html"><meta property="og:site_name" content="MOBSP"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="莫比空間｜Ⲙ𝔬ⲃ¡ⳝ𝔭ⲁ𝔠ⲉ - GIX"><meta name="twitter:description" content="莫比空間｜Ⲙ𝔬ⲃ¡ⳝ𝔭ⲁ𝔠ⲉ - GIX | MOBSP"><meta name="theme-color" content="#0b1020"><meta name="mobile-web-app-capable" content="yes"></head>
@@ -248,11 +247,23 @@
 
         try {
             for (let user of users) {
-                const repos = await (await fetch(`https://api.github.com/users/${user}/repos?per_page=100`)).json();
+                if (!user) continue;
+                const reposRes = await fetch(`https://api.github.com/users/${user}/repos?per_page=100`);
+                if (!reposRes.ok) {
+                    status.innerText = `掃描中斷：${user} 的儲存庫讀取失敗（HTTP ${reposRes.status}，可能已達 API 上限）`;
+                    continue;
+                }
+                const repos = await reposRes.json();
+                if (!Array.isArray(repos)) continue;
                 for (let repo of repos) {
-                    const branches = await (await fetch(`https://api.github.com/repos/${user}/${repo.name}/branches`)).json();
+                    const branchesRes = await fetch(`https://api.github.com/repos/${user}/${repo.name}/branches`);
+                    if (!branchesRes.ok) continue;
+                    const branches = await branchesRes.json();
+                    if (!Array.isArray(branches)) continue;
                     for (let b of branches) {
-                        const treeData = await (await fetch(`https://api.github.com/repos/${user}/${repo.name}/git/trees/${b.name}?recursive=1`)).json();
+                        const treeRes = await fetch(`https://api.github.com/repos/${user}/${repo.name}/git/trees/${b.name}?recursive=1`);
+                        if (!treeRes.ok) continue;
+                        const treeData = await treeRes.json();
                         if (treeData.tree) {
                             treeData.tree.filter(i => i.type === 'blob').forEach(f => {
                                 let folder = f.path.includes('/') ? f.path.substring(0, f.path.lastIndexOf('/')) : 'ROOT';
@@ -275,7 +286,7 @@
                 }
             }
             buildUI();
-            status.innerText = "完成";
+            status.innerText = allFiles.length === 0 ? "完成：未找到檔案（可能已達 API 上限）" : "完成";
             updateLimit();
         } catch (e) {
             alert("掃描中斷：API 次數可能已達上限或網路錯誤");
@@ -325,7 +336,7 @@
 
     function updateView() {
         const folderVal = document.getElementById('folderSelect').value;
-        const searchVal = document.getElementById('searchInput').value.toLowerCase(); / 取得搜尋關鍵字
+        const searchVal = document.getElementById('searchInput').value.toLowerCase(); // 取得搜尋關鍵字
         const area = document.getElementById('displayTable');
         
         // 加入搜尋關鍵字過濾
