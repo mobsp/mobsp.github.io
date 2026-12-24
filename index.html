@@ -741,6 +741,16 @@
             transition: all 0.3s cubic-bezier(0.19, 1, 0.22, 1);
         }
 
+        /* 2026-12-24 round3-batch1：原本全站沒有這條規則，setChatOpen
+           只切換 class，盒子永遠停在 scale(0) / opacity 0，點了也看不見。
+           這是機器人助理在真實瀏覽器無反應的主因（jsdom 只驗 classList，
+           所以上一輪實測測不出來）。 */
+        #floating-chat-box.active {
+            transform: scale(1);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
         .chat-box-header {
             padding: 12px 16px;
             background: rgba(255, 255, 255, 0.05);
@@ -1328,7 +1338,7 @@
 <script>
 /*
  * 獨立卡片備援（2026-12-24 round2-batch4）：
- * 首頁 90 張卡由後方 module 抓 data/home-cardslider-config.json 再以
+ * 首頁卡片由後方 module 抓 data/home-cardslider-config.json 再以
  * renderCards 畫出，但 module 排在無 async/defer 的 Supabase CDN 腳本之後；
  * 該腳本卡住時解析停住、module 永遠不執行，卡片只剩靜態 2 張、
  * 跑馬燈也永遠停在「正在從雲端同步 2026 實時數據...」。
@@ -1379,7 +1389,14 @@
         if (container.childElementCount > 2) { return; }
         if (!Array.isArray(cards) || !cards.length) { return; }
         var frag = document.createDocumentFragment();
-        cards.forEach(function (card, index) {
+        /* 2026-12-24 round3-batch1：與 module 的 renderCards 相同，
+           備援渲染也在最前方補回部落格／工具庫 2 張固定入口，
+           不讓同步內容把靜態入口整個換掉。 */
+        var fixedEntries = [
+            { id: 'blog', title: '部落格', url: '/blog/', image: '/assets/brand/ms-blog.JPEG' },
+            { id: 'tools', title: '工具庫', url: '/tol/', image: '/assets/brand/ms-tools.JPEG' }
+        ];
+        fixedEntries.concat(cards).forEach(function (card, index) {
             if (!card || typeof card !== 'object') { return; }
             var id = sanitizeId(card.id, 'card-' + (index + 1));
             var title = String(card.title == null ? id : card.title).trim() || id;
@@ -1413,6 +1430,89 @@
         .catch(function (e) {
             console.warn('[MobiSpace] 獨立卡片備援載入失敗', e);
         });
+})();
+</script>
+
+<script>
+/*
+ * 獨立 UI 備援（2026-12-24 round3-batch1）：
+ * 控制中心與機器人助理的開關只綁在後方 module 的 initMobiSpace() 內，
+ * 而 module 排在無 async/defer 的 Supabase CDN 腳本之後；該腳本卡住時
+ * 解析停住、module 永不執行，監聽器根本沒註冊（2026-12-24 19:37 上線
+ * 複驗仍無反應）。本腳本不碰 Supabase 腳本標籤與金鑰，只用 classList /
+ * aria 切換面板顯示，不依賴 module、MobiConfig 或 Supabase，解析到此處
+ * 即綁定。module 之後執行時會檢查 data-mobi-fallback-bound，跳過重複
+ * 的切換綁定，避免同一次點擊觸發兩次切換而互相抵消；其餘開關
+ *（控制中心開啟填設定欄位、關閉按鈕）皆為冪等操作，重複綁定無害。
+ */
+(function () {
+    'use strict';
+    function $(id) { return document.getElementById(id); }
+    function mark(el) { if (el) { el.dataset.mobiFallbackBound = '1'; } }
+
+    var chatTrigger = $('floating-chat-trigger');
+    var chatBox = $('floating-chat-box');
+    var chatClose = $('chat-close-btn');
+    var chatInput = $('chat-input-field');
+    function setChatOpen(open) {
+        if (!chatBox || !chatTrigger) { return; }
+        chatBox.classList.toggle('active', open);
+        chatBox.setAttribute('aria-hidden', String(!open));
+        chatTrigger.setAttribute('aria-expanded', String(open));
+        if (open && chatInput) {
+            requestAnimationFrame(function () { chatInput.focus(); });
+        }
+    }
+    if (chatTrigger && chatBox) {
+        mark(chatTrigger);
+        chatTrigger.addEventListener('click', function () {
+            setChatOpen(!chatBox.classList.contains('active'));
+        });
+    }
+    if (chatClose) {
+        mark(chatClose);
+        chatClose.addEventListener('click', function () { setChatOpen(false); });
+    }
+
+    var controlSheet = $('control-sheet');
+    var openBtn = $('open-control-btn');
+    var closeBtnHeader = $('sheet-header-close');
+    var closeBtnHandle = $('sheet-handle-close');
+    function setSheetOpen(show) {
+        if (!controlSheet) { return; }
+        controlSheet.classList.toggle('active', show);
+        controlSheet.setAttribute('aria-hidden', String(!show));
+    }
+    if (openBtn && controlSheet) {
+        mark(openBtn);
+        openBtn.addEventListener('click', function (event) {
+            event.preventDefault();
+            setSheetOpen(true);
+        });
+    }
+    if (closeBtnHeader) {
+        mark(closeBtnHeader);
+        closeBtnHeader.addEventListener('click', function () { setSheetOpen(false); });
+    }
+    if (closeBtnHandle) {
+        mark(closeBtnHandle);
+        closeBtnHandle.addEventListener('click', function () { setSheetOpen(false); });
+        closeBtnHandle.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                setSheetOpen(false);
+            }
+        });
+    }
+
+    var iosAlert = $('ios-alert');
+    var alertCloseBtn = $('alert-close-btn');
+    if (alertCloseBtn && iosAlert) {
+        alertCloseBtn.addEventListener('click', function () {
+            iosAlert.classList.remove('active');
+            iosAlert.setAttribute('aria-hidden', 'true');
+        });
+    }
 })();
 </script>
 
@@ -2104,11 +2204,29 @@ async function initMobiSpace() {
 
         mainContainer.replaceChildren();
 
-        if (!normalizedCards.length) {
-            return;
-        }
+        /*
+         * 2026-12-24 round3-batch1：靜態部落格／工具庫入口不得被輪播吃掉。
+         * 原本 replaceChildren() 整個換掉靜態 2 張按鈕，而設定檔內沒有
+         * /blog/ 與 /tol/ 入口，完整載入後就點不到。改為每次渲染都在
+         * 最前方補回這 2 張固定入口；不寫入 currentCardsData，推送
+         * 設定檔時不會被當成掃描結果。
+         */
+        const fixedEntries = [
+            {
+                id: 'blog',
+                title: '部落格',
+                url: '/blog/',
+                image: '/assets/brand/ms-blog.JPEG'
+            },
+            {
+                id: 'tools',
+                title: '工具庫',
+                url: '/tol/',
+                image: '/assets/brand/ms-tools.JPEG'
+            }
+        ];
 
-        normalizedCards.forEach(card => {
+        [...fixedEntries, ...normalizedCards].forEach(card => {
             const a =
                 document.createElement('a');
 
@@ -2429,20 +2547,28 @@ async function initMobiSpace() {
         }
     };
 
-    chatTrigger.addEventListener(
-        'click',
-        () => {
-            const open =
-                chatBox.classList.contains('active');
+    /*
+     * 2026-12-24 round3-batch1：獨立 UI 備援腳本已先綁定開關時，
+     * 這裡不再重複綁定切換監聽器，避免同一次點擊觸發兩次切換而抵消。
+     */
+    if (!chatTrigger.dataset.mobiFallbackBound) {
+        chatTrigger.addEventListener(
+            'click',
+            () => {
+                const open =
+                    chatBox.classList.contains('active');
 
-            setChatOpen(!open);
-        }
-    );
+                setChatOpen(!open);
+            }
+        );
+    }
 
-    chatClose.addEventListener(
-        'click',
-        () => setChatOpen(false)
-    );
+    if (!chatClose.dataset.mobiFallbackBound) {
+        chatClose.addEventListener(
+            'click',
+            () => setChatOpen(false)
+        );
+    }
 
     /* =====================================================
      * 6. appendMsg XSS 修復
@@ -3422,6 +3548,19 @@ async function initMobiSpace() {
 
                     const lower =
                         item.path.toLowerCase();
+
+                    /*
+                     * 2026-12-24 round3-batch1：測試頁與版型樣板不得
+                     * 變成首頁卡片。beta/ 是測試頁（01–30、TEST 等），
+                     * _layouts/ 是版型樣板；掃描時排除，否則下次
+                     * 掃描＋推送會把測試卡片寫回設定檔。
+                     */
+                    if (
+                        lower.startsWith('beta/') ||
+                        lower.startsWith('_layouts/')
+                    ) {
+                        return false;
+                    }
 
                     return (
                         (
