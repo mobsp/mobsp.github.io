@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
-Sitemap: https://your-supreme-site.com/sitemap.xml
+Sitemap: https://mobsp.qzz.io/sitemap.xml
 Disallow: /admin/
 Disallow: /private/

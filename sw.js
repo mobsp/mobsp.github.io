@@ -1,11 +1,11 @@
-const CACHE_NAME = 'mobsp-cache-v3';
+const CACHE_NAME = 'mobsp-cache-v4';
 const ASSETS = [
   './index.html',
   './manifest.json',
   './Mobsp-System/',
   './blog/',
   './music/',
-  './shots/',
+  './shorts/',
   './tol/',
   './wiki/',
   './setting/'
