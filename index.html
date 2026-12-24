@@ -899,6 +899,25 @@
 
 <body>
 <div id="fake-splash" aria-hidden="true"></div>
+<script>
+/* 獨立遮罩計時（2026-12-24 修復）：不依賴 module 與外部腳本載入，
+   即使後方 module 或外部腳本卡住，遮罩仍會在 3 秒內消失。 */
+(function () {
+    var splash = document.getElementById('fake-splash');
+    if (!splash) { return; }
+    var done = false;
+    function hideSplashStandalone() {
+        if (done || !document.getElementById('fake-splash')) { return; }
+        done = true;
+        splash.classList.add('fade-out');
+        setTimeout(function () {
+            if (splash.parentNode) { splash.parentNode.removeChild(splash); }
+        }, 800);
+    }
+    window.addEventListener('load', function () { setTimeout(hideSplashStandalone, 250); });
+    setTimeout(hideSplashStandalone, 3000);
+})();
+</script>
 
 <div id="ios-alert"
      role="dialog"
