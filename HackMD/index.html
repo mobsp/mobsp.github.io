@@ -8,9 +8,11 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>莫比空間｜Ⲙ𝔬ⲃⳝ𝔭 文學網</title>
     <link rel="manifest" href="./manifest.json">
-    <script src="./marked.js"></script>
+    <!-- 2026-12-24 round2-batch1：marked / DOMPurify 改用本地檔案（assets/vendor），
+         不再依賴 cdnjs CDN；CDN 載入失敗時 marked.parse 會拋錯，文章一律顯示「解密失敗」 -->
+    <script src="/assets/vendor/marked.min.js"></script>
     <!-- 引入 DOMPurify 進行 XSS 安全淨化 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.8/purify.min.js"></script>
+    <script src="/assets/vendor/purify.min.js"></script>
     <style>
         /* ======================== iOS 全局 CSS 重設與防拷貝設定 ======================== */
         * {
@@ -397,7 +399,12 @@
             // 緩存最近一則至純文字以提供 offline.html 離線應急閱讀
             localStorage.setItem('last_read_pure_text', decodedMd);
         } catch (e) {
-            document.getElementById('article-body').innerHTML = `<p style="color:#ff453a;">解密失敗，檔案不可讀取！</p>`;
+            /* 2026-12-24 round2-batch1：把「閱讀元件未載入」和「檔案真的
+               解不開」分開顯示，之前兩種情況都只顯示「解密失敗」。 */
+            const msg = (typeof marked === 'undefined' || typeof DOMPurify === 'undefined')
+                ? '閱讀元件載入失敗，請檢查網路後重新整理再試。'
+                : '解密失敗，檔案不可讀取！';
+            document.getElementById('article-body').innerHTML = `<p style="color:#ff453a;">${msg}</p>`;
         }
     }
 

@@ -200,13 +200,18 @@ height:58px;
 
 border-radius:15px;
 
-background:
-
+/* 原先只有深色漸層、無任何圖片，故每篇皆呈深灰空白方塊。
+   站內無逐篇縮圖資料（blog/p/list/bloglist.json 為空），
+   改用現有品牌圖作共用縮圖；圖片若載入失敗，下層漸層仍為備援。 */
+background-image:
+url('/assets/brand/ms-post.JPEG'),
 linear-gradient(
 135deg,
 #333,
 #111
 );
+background-size: cover, cover;
+background-position: center, center;
 
 }
 
@@ -380,6 +385,25 @@ transform:none;
         let currentTabId = 'read';
         const scrollPositions = {};
 
+        /* 2026-12-24 round2-batch4：返回列表加速。
+           之前每次回到 blog/ 都重新打 GitHub API（還帶 ?t= 快取殺手），
+           來回要幾秒，期間只能看到 INITIALIZING...。
+           同一分頁內以 sessionStorage 快取清單 10 分鐘：返回時先畫快取、
+           再背景更新；背景更新失敗時保留快取畫面，不再整頁刷成 SYNC FAILED。 */
+        const LIST_CACHE_TTL_MS = 10 * 60 * 1000;
+        function readListCache(key) {
+            try {
+                const raw = sessionStorage.getItem(key);
+                if (!raw) return null;
+                const data = JSON.parse(raw);
+                if (!data || !Array.isArray(data.items) || Date.now() - data.savedAt > LIST_CACHE_TTL_MS) return null;
+                return data.items;
+            } catch (e) { return null; }
+        }
+        function writeListCache(key, items) {
+            try { sessionStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), items })); } catch (e) {}
+        }
+
         /* iOS 分頁切換與捲動記憶核心 */
         function switchTab(tabId, element) {
             if (currentTabId === tabId) {
@@ -420,6 +444,11 @@ transform:none;
 
         /* 載入 blog/p/list/ 目錄底下的文章列表 */
         async function loadArticles() {
+            const cached = readListCache('mobsp-blog-articles-v1');
+            if (cached) {
+                rawArticles = cached;
+                renderArticleList();
+            }
             const api = "https://api.github.com/repos/mobsp/mobsp.github.io/contents/blog/p/list?t=" + Date.now();
             try {
                 const res = await fetch(api);
@@ -429,9 +458,12 @@ transform:none;
                     title: decodeURIComponent(f.name).replace('.html','').trim(),
                     path: f.path // 這裡會對應到 blog/p/list/xxx.html
                 }));
+                writeListCache('mobsp-blog-articles-v1', rawArticles);
                 renderArticleList();
             } catch (e) {
-                document.getElementById('view-read').innerHTML = '<div style="text-align:center; padding:50px; color:#333;">SYNC FAILED</div>';
+                if (!cached) {
+                    document.getElementById('view-read').innerHTML = '<div style="text-align:center; padding:50px; color:#333;">SYNC FAILED</div>';
+                }
             }
         }
 
@@ -454,13 +486,21 @@ transform:none;
 
         /* 載入 /tol/tolist.json 工具清單 */
         async function loadTools() {
+            const cached = readListCache('mobsp-blog-tools-v1');
+            if (cached) {
+                rawTools = cached;
+                renderToolList();
+            }
             try {
                 const res = await fetch('/tol/tolist.json?t=' + Date.now());
                 if (!res.ok) throw new Error('Not found');
                 rawTools = await res.json();
+                writeListCache('mobsp-blog-tools-v1', rawTools);
                 renderToolList();
             } catch (e) {
-                document.getElementById('view-tools').innerHTML = '<div style="text-align:center; padding:50px; color:#8E8E93; font-size:12px;">尚無工具清單資料</div>';
+                if (!cached) {
+                    document.getElementById('view-tools').innerHTML = '<div style="text-align:center; padding:50px; color:#8E8E93; font-size:12px;">尚無工具清單資料</div>';
+                }
             }
         }
 
@@ -481,9 +521,9 @@ transform:none;
                 </a>`).join('');
         }
 
-        window.onload = () => {
-            loadArticles();
-            loadTools();
-        };
+        /* 腳本已在 body 結尾，DOM 齊全，不必等 window.onload
+           （load 還要等頭圖、外部字體全部載完才開始抓清單，白白多等）。 */
+        loadArticles();
+        loadTools();
     </script>
 <script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {})); }</script></body></html>

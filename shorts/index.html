@@ -32,6 +32,11 @@
         .video-preview, .grid-item { cursor: pointer; background: #111; position: relative; }
         .video-preview video, .grid-item video { width: 100%; height: 100%; object-fit: cover; aspect-ratio: 9/16; }
         .grid-item { aspect-ratio: 3/4; }
+        .grid-label { position: absolute; left: 6px; bottom: 6px; font-size: 10px; color: #fff; text-shadow: 0 1px 3px #000; }
+
+        /* 2026-12-24 round2-batch1：影片載入失敗／逾時時顯示文字，
+           不再是無聲全黑、進度永遠 0% */
+        .video-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; font-size: 12px; color: #aaa; background: rgba(0,0,0,0.6); pointer-events: none; }
 
         /* 全螢幕磁吸播放器 */
         #player-overlay { position: fixed; inset: 0; background: #000; z-index: 2000; display: none; }
@@ -112,14 +117,14 @@
                 // 全部 (Feed)
                 const fItem = document.createElement('div');
                 fItem.className = 'feed-item';
-                fItem.innerHTML = `<div style="padding:15px; font-weight:bold; font-size:14px"><img src="/assets/brand/ms-logo.JPEG" style="width:30px; height:30px; border-radius:50%; vertical-align:middle; margin-right:10px; object-fit:cover">莫比空間</div><div class="video-preview" onclick="openPlayer(${idx})"><video src="${src}#t=0.1" muted playsinline preload="auto"></video></div>`;
+                fItem.innerHTML = `<div style="padding:15px; font-weight:bold; font-size:14px"><img src="/assets/brand/ms-logo.JPEG" style="width:30px; height:30px; border-radius:50%; vertical-align:middle; margin-right:10px; object-fit:cover">莫比空間 · Shorts #${idx + 1}</div><div class="video-preview" onclick="openPlayer(${idx})"><video src="${src}#t=0.1" poster="/assets/brand/ms-logo.JPEG" muted playsinline preload="auto"></video><div class="video-error" style="display:none">影片無法載入，請檢查網路後重試</div></div>`;
                 feed.appendChild(fItem);
 
                 // 影片 (Grid)
                 const gItem = document.createElement('div');
                 gItem.className = 'grid-item';
                 gItem.onclick = () => openPlayer(idx);
-                gItem.innerHTML = `<video src="${src}#t=0.1" muted playsinline preload="auto"></video><i class="fa-solid fa-play" style="position:absolute; top:8px; right:8px; font-size:10px; color:#fff"></i>`;
+                gItem.innerHTML = `<video src="${src}#t=0.1" poster="/assets/brand/ms-logo.JPEG" muted playsinline preload="auto"></video><span class="grid-label">Shorts #${idx + 1}</span><i class="fa-solid fa-play" style="position:absolute; top:8px; right:8px; font-size:10px; color:#fff"></i><div class="video-error" style="display:none">無法載入</div>`;
                 grid.appendChild(gItem);
 
                 // 全螢幕卡片 (帶載入進度)
@@ -140,7 +145,34 @@
                 wrapper.appendChild(card);
             });
             setupProgressTracking();
+            setupVideoErrorHandling();
             setupObserver();
+        }
+
+        // 2026-12-24 round2-batch1：影片載入失敗／逾時回饋。
+        // 舊版縮圖是無 poster 的 <video>，音源站連不上時就是全黑、
+        // 無標題；全螢幕播放器進度也永遠停在 0%，沒有任何提示。
+        function setupVideoErrorHandling() {
+            const showError = (video) => {
+                const box = video.closest('.video-preview, .grid-item');
+                const err = box && box.querySelector('.video-error');
+                if (err) err.style.display = 'flex';
+            };
+            const hideError = (video) => {
+                const box = video.closest('.video-preview, .grid-item');
+                const err = box && box.querySelector('.video-error');
+                if (err) err.style.display = 'none';
+            };
+            document.querySelectorAll('#feed-view video, #grid-view video').forEach(video => {
+                video.addEventListener('error', () => showError(video));
+                video.addEventListener('loadeddata', () => hideError(video));
+            });
+            // 15 秒後仍完全沒收到資料（readyState 0）視為逾時
+            setTimeout(() => {
+                document.querySelectorAll('#feed-view video, #grid-view video').forEach(video => {
+                    if (video.readyState === 0 && !video.error) showError(video);
+                });
+            }, 15000);
         }
 
         // 追蹤檔案載入進度邏輯
@@ -160,6 +192,14 @@
                 video.addEventListener('canplaythrough', () => {
                     pctText.innerText = '100%';
                     pctText.classList.add('finished');
+                });
+                // 2026-12-24 round2-batch1：全螢幕播放器載入失敗時顯示
+                //「載入失敗」，不再永遠停在 0%。
+                video.addEventListener('error', () => {
+                    pctText.innerText = '載入失敗';
+                });
+                video.addEventListener('canplay', () => {
+                    if (pctText.innerText === '載入失敗') pctText.innerText = '';
                 });
             });
         }

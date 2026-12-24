@@ -238,18 +238,25 @@
   let records = [];
   const DATA_PATH = '/data/expen-trac-data.json';
 
-  // 自動讀取 data/expen-trac-data.json
+  // 自動讀取 data/expen-trac-data.json，並與本機 localStorage 的記帳合併
+  // （寫入走 localStorage、讀取走 JSON 檔是兩條路徑：過去 JSON 檔有效時會
+  // 蓋掉本機紀錄，換頁重載後統計就歸零；改為以 id 合併，本機紀錄優先）
   document.addEventListener("DOMContentLoaded", async () => {
+    let fileRecords = [];
     try {
       const res = await fetch(DATA_PATH + '?t=' + Date.now());
       if (res.ok) {
-        records = await res.json();
-      } else {
-        records = JSON.parse(localStorage.getItem('line_ledger_records') || '[]');
+        const data = await res.json();
+        if (Array.isArray(data)) fileRecords = data;
       }
-    } catch (e) {
-      records = JSON.parse(localStorage.getItem('line_ledger_records') || '[]');
-    }
+    } catch (e) { /* JSON 檔無效或讀不到時只用本機紀錄 */ }
+    let localRecords = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem('line_ledger_records') || '[]');
+      if (Array.isArray(parsed)) localRecords = parsed;
+    } catch (e) { localRecords = []; }
+    const seen = new Set(localRecords.map(r => r.id));
+    records = localRecords.concat(fileRecords.filter(r => r && !seen.has(r.id)));
     renderLedger();
   });
 
@@ -297,6 +304,7 @@
 
       records.unshift(newRecord);
       localStorage.setItem('line_ledger_records', JSON.stringify(records));
+      renderLedger(); // 記帳後立即重算統計，否則總額/筆數要等切換分頁才更新
 
       setTimeout(() => {
         appendMessage(`✅ 已成功記帳！\n品項：${item}\n金額：$${amount}\n分類：${category}`, 'system');

@@ -32,7 +32,7 @@ async function fetchDir(repo, path = "", parentUl) {
       } else if (item.type === "dir") {
         li.classList.add("folder");
         const subUl = document.createElement("ul");
-        subUl.style.display = "none"; / 預設隱藏
+        subUl.style.display = "none"; // 預設隱藏
         li.appendChild(subUl);
 
         itemLabel.onclick = (e) => {
@@ -50,13 +50,17 @@ async function fetchDir(repo, path = "", parentUl) {
     }
   } catch (err) {
     console.error("載入出錯:", err);
+    parentUl.innerHTML = '<li>載入失敗：' + (err && err.message ? err.message : '請確認 repo 格式為 username/repo 且儲存庫為公開') + '</li>';
   }
 }
 
 document.getElementById("load-btn").onclick = () => {
   const repo = document.getElementById("repo-input").value.trim();
-  if (!repo) return;
   const tree = document.getElementById("file-tree");
+  if (!repo || repo.indexOf("/") === -1) {
+    tree.innerHTML = "<li>請輸入 username/repo，例如 mobsp/mobsp.github.io</li>";
+    return;
+  }
   tree.innerHTML = "<li>載入中...</li>";
   fetchDir(repo, "", tree);
 };

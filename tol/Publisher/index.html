@@ -136,10 +136,18 @@
             return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
+        function normalizeHeadings(md) {
+            // CommonMark 規定 # 後要有空白才是標題；使用者常寫「#測試標題」不加空白，
+            // marked 會把它當一般段落原樣輸出。預覽前先補上空白，讓標題正常渲染。
+            return String(md).split('\n').map(line =>
+                line.replace(/^(\s{0,3}#{1,6})(?![\s#])/, '$1 ')
+            ).join('\n');
+        }
+
         function showPreview(btn) {
             const content = btn.closest('.article-item').querySelector('.post-content').value;
             // 先轉義原始 HTML 標籤再交給 marked：預覽中不執行任何內嵌 HTML/腳本
-            document.getElementById('preview-body').innerHTML = marked.parse(escapeHtml(content));
+            document.getElementById('preview-body').innerHTML = marked.parse(escapeHtml(normalizeHeadings(content)));
             document.getElementById('preview-box').style.display = 'flex';
         }
 
@@ -149,7 +157,7 @@
         function generatePostHTML(title, content, cate) {
             const isAdult = cate.includes("🔞");
             const year = new Date().getFullYear();
-            const markdownBody = marked.parse(content);
+            const markdownBody = marked.parse(normalizeHeadings(content));
 
             // 使用模板字串時，將內部的反引號轉義，避免 JS 報錯
             return `<!DOCTYPE html>
@@ -202,7 +210,7 @@
 
         async function finalPublish() {
             const token = document.getElementById('gh-token').value;
-            const repo = "mobsp/";
+            const repo = "mobsp/mobsp.github.io";
             if(!token) return toast("請輸入 Token", "error");
 
             const items = document.querySelectorAll('.article-item');

@@ -164,7 +164,7 @@ const Nexus = {
             const url = `https://${this.env.domain}/${item.path}`;
             return `
                 <div class="data-row" onclick="window.open('${url}', '_blank')">
-                    <div style="font-size:1rem;">${this.getIco(item.name)}</div>
+                    <div style="font-size:1rem;">${this.getIco(item.name, url)}</div>
                     <div>
                         <div style="font-weight:bold;">${item.name}</div>
                         <div class="row-meta">${url}</div>
@@ -175,8 +175,11 @@ const Nexus = {
         }).join('');
     },
 
-    getIco(n) {
+    getIco(n, url) {
         if(n.endsWith('.html')) return '📄';
+        // SVG 直接以 <img> 顯示實際圖示預覽（站內 195 個 SVG 皆為真實檔案）；
+        // 載入失敗時退回調色盤符號。
+        if(n.endsWith('.svg') && url) return `<img src="${url}" alt="" style="width:28px;height:28px;object-fit:contain;display:block;" onerror="this.outerHTML='🎨'">`;
         if(n.endsWith('.svg')) return '🎨';
         if(n.endsWith('.json')) return '📦';
         return '📁';

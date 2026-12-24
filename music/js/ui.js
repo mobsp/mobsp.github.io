@@ -19,7 +19,12 @@ ${s.title} | ${s.artist}
 </div>`).join('');
 
 document.querySelectorAll(".song").forEach((x,i)=>{
-x.onclick=()=>play(data[i])
+x.onclick=()=>{
+  /* 2026-12-24 round2-batch1：標示目前點選的曲目 */
+  document.querySelectorAll(".song").forEach(y=>y.classList.remove("playing"));
+  x.classList.add("playing");
+  play(data[i]);
+}
 });
 
 document.getElementById("pagination").innerHTML=Array.from({length:pages},(_,i)=>`<button class='p'>${i+1}</button>`).join("");

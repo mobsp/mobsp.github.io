@@ -1,4 +1,11 @@
 body{font-family:system-ui;background:#000;color:#fff;padding:20px}
 .song{padding:10px;border-bottom:1px solid #333;cursor:pointer}
+.song.playing{background:#14202e}
 img{width:50px;height:50px;border-radius:8px}
 button{margin:5px}
+/* 2026-12-24 round2-batch1：可見播放器列（舊版 <audio> 無 controls，
+   點歌後沒有任何播放器 UI；音源連不上時也沒有任何提示） */
+#player-bar{position:sticky;top:0;background:#111;border:1px solid #333;border-radius:10px;padding:10px;margin:10px 0}
+#now-playing{font-size:14px;margin-bottom:6px}
+#player-status{font-size:12px;color:#9ab}
+#player-bar audio{width:100%}

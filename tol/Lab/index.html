@@ -3,7 +3,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Ⲙ𝔬ⲃⳝ𝔭 | 250+ 核心矩陣</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- 2026-12-24 round2-batch1：Vue 改用本地檔案，不再依賴 unpkg CDN；
+       CDN 載入失敗時整頁 Vue 樣板會直接外露、內容全空 -->
+  <script src="/assets/vendor/vue.global.prod.js"></script>
   <style>
     :root { 
       --line-green: #06C755; 
@@ -35,11 +37,14 @@
     .tab-item.active { color: var(--line-green); }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
+
+    /* 2026-12-24 round2-batch1：Vue 掛載前隱藏未編譯樣板，避免 {{ }} 外露 */
+    [v-cloak] { display: none; }
   </style>
 <link rel="alternate" hreflang="x-default" href="https://mobsp.qzz.io/tol/lab/index.html"><link rel="preconnect" href="https://gstatic.com" crossorigin=""><meta property="og:type" content="website"><link rel="preconnect" href="https://gstatic.com" crossorigin=""><meta name="description" content="Ⲙ𝔬ⲃⳝ𝔭 | 250+ 核心矩陣 | MOBSP"><link rel="canonical" href="https://mobsp.qzz.io/tol/lab/index.html"><meta property="og:title" content="Ⲙ𝔬ⲃⳝ𝔭 | 250+ 核心矩陣"><meta property="og:description" content="Ⲙ𝔬ⲃⳝ𝔭 | 250+ 核心矩陣 | MOBSP"><meta property="og:url" content="https://mobsp.qzz.io/tol/lab/index.html"><meta property="og:site_name" content="MOBSP"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Ⲙ𝔬ⲃⳝ𝔭 | 250+ 核心矩陣"><meta name="twitter:description" content="Ⲙ𝔬ⲃⳝ𝔭 | 250+ 核心矩陣 | MOBSP"><meta name="theme-color" content="#0b1020"><link rel="manifest" href="/manifest.json"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="/assets/brand/apple-mobsp-icon.png"></head>
 <body>
 
-<div id="app">
+<div id="app" v-cloak>
   <header class="pt-[var(--safe-top)] px-5 py-4 flex justify-between items-center bg-black/80 sticky top-0 z-50">
     <h1 class="text-xl font-black tracking-tighter">Ⲙ𝔬ⲃⳝ𝔭 <span class="text-[#06C755]">MATRIX</span></h1>
     <div class="text-[10px] text-gray-600 font-mono italic">LAB_ENV_V2.5</div>
@@ -123,7 +128,34 @@ createApp({
         const res = await fetch('../../data/config.json'); 
         if (!res.ok) throw new Error("檔案載入失敗");
         const data = await res.json();
-        categories.value = data.site_structure || data; 
+        /*
+         * 2026-12-24 round2-batch1：data/config.json 目前是 250 筆
+         * 扁平陣列 [{id, level, name, desc, code}]，沒有
+         * site_structure / items 分層；舊寫法
+         * categories = data.site_structure || data 會讓 allItems
+         * 永遠是空陣列（主內容全空）。在此先攤平成陣列，
+         * 再依 level 分組為 {title, items}；同時相容舊的
+         * site_structure 格式。
+         */
+        let flat = [];
+        if (Array.isArray(data)) {
+          flat = data;
+        } else if (data && typeof data === 'object') {
+          const groups = data.site_structure || data;
+          Object.values(groups).forEach(g => {
+            if (Array.isArray(g)) flat = flat.concat(g);
+            else if (g && Array.isArray(g.items)) flat = flat.concat(g.items);
+          });
+        }
+        if (!flat.length) throw new Error("資料為空");
+        const grouped = {};
+        flat.forEach(item => {
+          if (!item || typeof item !== 'object') return;
+          const level = String(item.level || '其他');
+          if (!grouped[level]) grouped[level] = { title: level, items: [] };
+          grouped[level].items.push(item);
+        });
+        categories.value = grouped;
       } catch (e) { 
         console.error("Path Error:", e);
         labCode.value = `<div style="color:red; padding:20px;">找不到資料庫！<br>路徑應為: ../../data/config.json</div>`;

@@ -13,8 +13,9 @@
 <meta property="og:url" content="https://mobsp.qzz.io/tol/keep/index.html">
 <meta property="og:image" content="https://x-easy.github.io/og-default.png">
 
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<!-- 2026-12-24 round2-batch1：marked / JSZip 改用本地檔案，不再依賴 jsdelivr CDN -->
+<script src="/assets/vendor/marked.min.js"></script>
+<script src="/assets/vendor/jszip.min.js"></script>
 
 <style>
 body { margin:0; background:#000; color:#eee; font-family:"Noto Sans TC", system-ui; }
@@ -81,15 +82,25 @@ indexedDB.open(DB,2).onupgradeneeded=e=>{
 
 indexedDB.open(DB,2).onsuccess=e=>{
   db=e.target.result;
-  load(1); renderTabs();
+  /* 2026-12-24 round2-batch1：首次使用（尚無第 1 則筆記）時寫入一則
+     歡迎範例，否則預覽區永遠是空白黑框。 */
+  db.transaction(STORE).objectStore(STORE).get(1).onsuccess=ev=>{
+    if(!ev.target.result){
+      db.transaction(STORE,"readwrite").objectStore(STORE)
+        .put({id:1,title:"歡迎使用 MS-Pad",content:"# 歡迎使用 MS-Pad\n\n在左邊輸入 **Markdown**，右邊即時預覽。\n\n- 內容會自動存入本機 IndexedDB\n- 上方工具列可匯入、匯出、下載與發布\n"}).onsuccess=()=>{ load(1); };
+    } else {
+      load(1);
+    }
+  };
+  renderTabs();
 };
 
 const ta=textArea, prev=preview, titleEl=titleInput;
 
 /* 每次輸入即同步儲存內容與標題 */
 ta.oninput = titleEl.oninput = ()=>{
-  prev.innerHTML = marked.parse(ta.value); / Markdown → HTML 預覽
-  save(); / 同步保存資料
+  prev.innerHTML = marked.parse(ta.value); // Markdown → HTML 預覽
+  save(); // 同步保存資料
 };
 
 /* 儲存資料：id + title + content */
@@ -124,7 +135,7 @@ function renderTabs(){
 /* 匯入檔案邏輯 */
 importFile.onchange=async ()=>{
   for(const file of importFile.files){
-    const text = await file.text(); / 所有文字格式 fallback 皆可讀取
+    const text = await file.text(); // 所有文字格式 fallback 皆可讀取
     const id = tabs.length+1;
     tabs.push(id);
     db.transaction(STORE,"readwrite").objectStore(STORE)

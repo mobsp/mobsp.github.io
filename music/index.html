@@ -9,6 +9,11 @@
 </header>
 <div id="songs"></div>
 <div id="pagination"></div>
-<audio id="audio" preload="none"></audio>
+<!-- 2026-12-24 round2-batch1：可見播放器（舊版 audio 無 controls 且無狀態提示） -->
+<div id="player-bar">
+<div id="now-playing">尚未播放</div>
+<audio id="audio" preload="none" controls></audio>
+<div id="player-status"></div>
+</div>
 <script type="module" src="js/app.js"></script>
 </body></html>

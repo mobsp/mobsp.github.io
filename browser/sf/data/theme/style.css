@@ -117,3 +117,13 @@ body.dark {
   --accent: #0a84ff;
   --text: #f2f2f5;
 }
+
+/* 窄螢幕工具列不溢出：網址列允許縮到 0，小寬度時換到第二行整列顯示 */
+#url-bar { min-width: 0; }
+.toolbar { flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .toolbar { padding: 6px; gap: 4px; }
+  .toolbar button { padding: 6px 8px; }
+  #url-bar { flex: 1 1 100%; order: 10; margin: 4px 0 0; }
+  .modal { width: 90%; }
+}
