@@ -1325,6 +1325,97 @@
     </div>
 </div>
 
+<script>
+/*
+ * 獨立卡片備援（2026-12-24 round2-batch4）：
+ * 首頁 90 張卡由後方 module 抓 data/home-cardslider-config.json 再以
+ * renderCards 畫出，但 module 排在無 async/defer 的 Supabase CDN 腳本之後；
+ * 該腳本卡住時解析停住、module 永遠不執行，卡片只剩靜態 2 張、
+ * 跑馬燈也永遠停在「正在從雲端同步 2026 實時數據...」。
+ * 本腳本不碰 Supabase 腳本標籤與金鑰，只在解析到此處時就先抓同一份 JSON、
+ * 用與 module 相同的輸出結構把卡片畫出來（嚴格白名單驗證、不拼 innerHTML）；
+ * module 正常執行後會以 replaceChildren() 重新畫一次、蓋過備援結果。
+ * 解析器等待外部腳本時事件迴圈仍會跑（與第 913 行遮罩獨立計時同機制），
+ * 因此即使 Supabase 腳本卡住，備援的 fetch 回呼仍能執行。
+ * 備援只覆蓋卡片與跑馬燈文案；控制中心、助理等其餘 module 功能仍需 module
+ * 執行，真正的根治（給 Supabase 腳本加 async/defer）依限制不在本批處理。
+ */
+(function () {
+    'use strict';
+    var container = document.getElementById('main-container');
+    var mqText = document.getElementById('mq-text');
+    var vTag = document.getElementById('v-tag');
+    if (!container) { return; }
+
+    /* 跑馬燈誠實備援：8 秒後若仍停在靜態預設文案（代表 module 沒跑起來），
+       改用與 module 內部 fallback 相同的 OFFLINE 文案，不要謊稱同步中。
+       module 之後執行會再蓋寫一次，不衝突。 */
+    var DEFAULT_MQ = '正在從雲端同步 2026 實時數據...';
+    setTimeout(function () {
+        if (mqText && mqText.textContent === DEFAULT_MQ) {
+            if (vTag) { vTag.textContent = 'OFFLINE | STABLE'; }
+            mqText.textContent = '常駐保護機制運作中...';
+        }
+    }, 8000);
+
+    /* 與 module 內 normalizeCard 相同的驗證規則（精簡版）：
+       只允許 http/https 或同源 URL、id 只留英數與 - _、
+       標題一律以 textContent 寫入。 */
+    function sanitizeId(value, fallback) {
+        var id = String(value == null ? '' : value).trim().toLowerCase()
+            .replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '');
+        return id || fallback;
+    }
+    function safeUrl(value) {
+        try {
+            if (typeof value !== 'string' || !value.trim()) { return ''; }
+            var parsed = new URL(value, window.location.origin);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') { return parsed.href; }
+        } catch (e) {}
+        return '';
+    }
+    function renderFallbackCards(cards) {
+        /* module 已畫過（靜態 2 張以外有內容）就不要蓋掉它。 */
+        if (container.childElementCount > 2) { return; }
+        if (!Array.isArray(cards) || !cards.length) { return; }
+        var frag = document.createDocumentFragment();
+        cards.forEach(function (card, index) {
+            if (!card || typeof card !== 'object') { return; }
+            var id = sanitizeId(card.id, 'card-' + (index + 1));
+            var title = String(card.title == null ? id : card.title).trim() || id;
+            var url = safeUrl(card.url) || '/';
+            var image = safeUrl(card.image);
+            var a = document.createElement('a');
+            a.href = url;
+            a.className = 'action-btn btn-' + id;
+            if (image) { a.style.backgroundImage = 'url("' + image.replaceAll('"', '%22') + '")'; }
+            a.setAttribute('aria-label', '前往' + title);
+            var overlay = document.createElement('div');
+            overlay.className = 'btn-overlay';
+            var titleEl = document.createElement('div');
+            titleEl.className = 'btn-title';
+            titleEl.textContent = title;
+            overlay.appendChild(titleEl);
+            a.appendChild(overlay);
+            frag.appendChild(a);
+        });
+        if (frag.childElementCount) {
+            container.replaceChildren(frag);
+        }
+    }
+
+    fetch('data/home-cardslider-config.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+            if (!data) { return; }
+            renderFallbackCards(Array.isArray(data) ? data : data.cards);
+        })
+        .catch(function (e) {
+            console.warn('[MobiSpace] 獨立卡片備援載入失敗', e);
+        });
+})();
+</script>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script type="module">

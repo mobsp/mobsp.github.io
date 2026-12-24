@@ -20,11 +20,84 @@
     </style>
 </head>
 <body>
-    <div class="offline-header">⚠️ 狀態: 離線中 🔴  - 切換至純文字快取閱讀模式</div>
+    <div class="offline-header" id="offline-status">⚠️ 狀態: 離線中 🔴  - 切換至純文字快取閱讀模式</div>
     <div id="offline-content">讀取 Cache 內容中...</div>
+    <div style="margin-top:24px;"><a href="./index.html" style="color:#0A84FF;">← 返回文章列表</a></div>
     <script>
-        const cachedText = localStorage.getItem('last_read_pure_text') || "🔴 離線中，無法載入緩存的內容";
-        document.getElementById('offline-content').innerText = cachedText;
+        /* 2026-12-24 round2-batch4：離線頁之前有兩個問題——
+           1) 標頭寫死「離線中」，連線正常時被直接開啟或被 SW 誤送也會謊稱離線；
+           2) 只讀 localStorage 'last_read_pure_text'，該值只有在連線時成功開過
+              一篇文章才會寫入（HackMD/index.html:400），全新瀏覽器永遠是空的，
+              所以實測看到「無法載入緩存的內容」，其實是快取根本還沒建立。
+           改法：先看 navigator.onLine 誠實顯示狀態；取文順序為
+           localStorage 最近讀過的文章 → Cache Storage 內 SW 預先快取的文章
+           （讀 info/list.json 找檔名、取對應 md 檔、Base64 解碼）；兩者都沒有
+           才說沒有快取，並說明要先連線開一篇文章才會建立。 */
+        (function () {
+            var statusEl = document.getElementById('offline-status');
+            var contentEl = document.getElementById('offline-content');
+
+            function updateStatus() {
+                if (navigator.onLine) {
+                    statusEl.textContent = 'ℹ️ 狀態：目前已連線 🟢 —— 下方為快取內容，可返回文章列表繼續閱讀';
+                } else {
+                    statusEl.textContent = '⚠️ 狀態: 離線中 🔴  - 切換至純文字快取閱讀模式';
+                }
+            }
+            window.addEventListener('online', updateStatus);
+            window.addEventListener('offline', updateStatus);
+            updateStatus();
+
+            function b64ToUtf8(b64) {
+                var cleaned = String(b64).replace(/[\r\n\s]+/g, '');
+                var bin = atob(cleaned);
+                var bytes = new Uint8Array(bin.length);
+                for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                return new TextDecoder('utf-8').decode(bytes);
+            }
+
+            function showNoCache() {
+                contentEl.innerText = '目前沒有可離線閱讀的內容。\n快取會在連線時開啟一篇文章後建立（或由系統預先快取最新文章），請先返回文章列表開啟一篇文章，之後即可離線閱讀。';
+            }
+
+            // 1) 最近一次在連線時讀過的文章
+            var cachedText = null;
+            try { cachedText = localStorage.getItem('last_read_pure_text'); } catch (e) {}
+            if (cachedText) {
+                contentEl.innerText = cachedText;
+                return;
+            }
+
+            // 2) SW 預先快取的文章（caches.match 會搜尋全部 Cache，不綁死版本名）
+            if (!('caches' in window)) { showNoCache(); return; }
+            caches.match('./info/list.json').then(function (res) {
+                if (!res) return null;
+                return res.json();
+            }).then(function (list) {
+                if (!Array.isArray(list) || !list.length) return null;
+                var chain = Promise.resolve(null);
+                list.forEach(function (item) {
+                    chain = chain.then(function (found) {
+                        if (found) return found;
+                        return caches.match('./info/' + item.filename).then(function (r) {
+                            if (!r) return null;
+                            return r.text().then(function (b64) {
+                                try {
+                                    return { title: item.title, text: b64ToUtf8(b64) };
+                                } catch (e) { return null; }
+                            });
+                        });
+                    });
+                });
+                return chain;
+            }).then(function (found) {
+                if (found) {
+                    contentEl.innerText = '【快取文章：' + found.title + '】\n\n' + found.text;
+                } else {
+                    showNoCache();
+                }
+            }).catch(function () { showNoCache(); });
+        })();
     </script>
 </body>
 </html>
