@@ -418,16 +418,16 @@ transform:none;
             }
         }
 
-        /* 載入 blog/p/ 目錄底下的文章列表 */
+        /* 載入 blog/p/list/ 目錄底下的文章列表 */
         async function loadArticles() {
-            const api = "https://api.github.com/repos/mobsp/mobsp.github.io/contents/blog/p?t=" + Date.now();
+            const api = "https://api.github.com/repos/mobsp/mobsp.github.io/contents/blog/p/list?t=" + Date.now();
             try {
                 const res = await fetch(api);
                 const files = await res.json();
                 // 過濾出 .html 檔案（排除 theme.html 等共用殼檔案）
                 rawArticles = files.filter(f => f.name.endsWith('.html') && f.name !== 'theme.html').reverse().map(f => ({
                     title: decodeURIComponent(f.name).replace('.html','').trim(),
-                    path: f.path // 這裡會對應到 blog/p/xxx.html
+                    path: f.path // 這裡會對應到 blog/p/list/xxx.html
                 }));
                 renderArticleList();
             } catch (e) {

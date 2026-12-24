@@ -412,78 +412,168 @@
     /**
      * ⚙️ 核心數據庫結構 (🔴 格式完美修正：支援 Python 正則動態覆寫，完全零時差加載)
      */
+    // 2026-12-24：原先寫死的 6 個虛擬工具在 tol/ 下皆無對應目錄，連結全是 404，
+    // 已改為 tol/tolist.json 內 16 個真實存在的工具（目錄皆已確認存在）。
     const TOOLS = [
       {
-            "id": "base64-decoder",
-            "name": "Base64 Decoder",
-            "desc": "極速安全編解碼器",
+            "id": "AdvancEditor",
+            "name": "AdvancEditor",
+            "desc": "/tol/AdvancEditor/",
             "tags": [
-                  "base64",
-                  "decode",
-                  "security"
+                  "advanceditor"
             ],
             "featured": false,
-            "icon": "🔒"
+            "icon": "\U0001f9f0"
       },
       {
-            "id": "color-palette",
-            "name": "Color Palette",
-            "desc": "高階 iOS 磨砂玻璃透光調色盤系統",
+            "id": "Convert",
+            "name": "Convert",
+            "desc": "/tol/Convert/",
             "tags": [
-                  "color",
-                  "design",
-                  "ui"
-            ],
-            "featured": true,
-            "icon": "🎨"
-      },
-      {
-            "id": "json-formatter",
-            "name": "JSON Formatter",
-            "desc": "精緻化的 JSON 格式化校正與縮排工具",
-            "tags": [
-                  "json",
-                  "format",
-                  "dev"
-            ],
-            "featured": true,
-            "icon": "🛠️"
-      },
-      {
-            "id": "markdown-editor",
-            "name": "Markdown Editor",
-            "desc": "即時渲染、無框架模組化文字編輯器",
-            "tags": [
-                  "markdown",
-                  "editor",
-                  "text"
+                  "convert"
             ],
             "featured": false,
-            "icon": "📝"
+            "icon": "\U0001f9f0"
       },
       {
-            "id": "timestamp-converter",
-            "name": "Timestamp Converter",
-            "desc": "時間戳與標準時間雙向調頻轉換",
+            "id": "Editor",
+            "name": "Editor",
+            "desc": "/tol/Editor/",
             "tags": [
-                  "time",
-                  "date",
-                  "utils"
+                  "editor"
             ],
             "featured": false,
-            "icon": "⏱️"
+            "icon": "\U0001f9f0"
       },
       {
-            "id": "unit-converter",
-            "name": "Unit Converter",
-            "desc": "工程與日常多維度計量單位調用器",
+            "id": "Editors",
+            "name": "Editors",
+            "desc": "/tol/Editors/",
             "tags": [
-                  "unit",
-                  "math",
-                  "utils"
+                  "editors"
             ],
             "featured": false,
-            "icon": "⚙️"
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "Expen-Trac",
+            "name": "Expen-Trac",
+            "desc": "/tol/Expen-Trac/",
+            "tags": [
+                  "expen-trac"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "FileStores",
+            "name": "FileStores",
+            "desc": "/tol/FileStores/",
+            "tags": [
+                  "filestores"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "GH-iDx",
+            "name": "GH-iDx",
+            "desc": "/tol/GH-iDx/",
+            "tags": [
+                  "gh-idx"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "Ghexort",
+            "name": "Ghexort",
+            "desc": "/tol/Ghexort/",
+            "tags": [
+                  "ghexort"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "K-Zero",
+            "name": "K-Zero",
+            "desc": "/tol/K-Zero/",
+            "tags": [
+                  "k-zero"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "Lab",
+            "name": "Lab",
+            "desc": "/tol/Lab/",
+            "tags": [
+                  "lab"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "MS-Pad",
+            "name": "MS-Pad",
+            "desc": "/tol/MS-Pad/",
+            "tags": [
+                  "ms-pad"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "MobspOS",
+            "name": "MobspOS",
+            "desc": "/tol/MobspOS/",
+            "tags": [
+                  "mobspos"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "Publisher",
+            "name": "Publisher",
+            "desc": "/tol/Publisher/",
+            "tags": [
+                  "publisher"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "X-Harv",
+            "name": "X-Harv",
+            "desc": "/tol/X-Harv/",
+            "tags": [
+                  "x-harv"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "iDE-MaxPro",
+            "name": "iDE-MaxPro",
+            "desc": "/tol/iDE-MaxPro/",
+            "tags": [
+                  "ide-maxpro"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
+      },
+      {
+            "id": "toURL",
+            "name": "toURL",
+            "desc": "/tol/toURL/",
+            "tags": [
+                  "tourl"
+            ],
+            "featured": false,
+            "icon": "\U0001f9f0"
       }
     ];
 

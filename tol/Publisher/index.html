@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="zh-TW"><head><script>if(self!==top){top.location=self.location;}</script><script>if(self!==top){top.location=self.location;}</script>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:;">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Ⲙ𝔬ⲃ¡ⳝ𝔭ⲁⲉ Authority V7.0 | 旗艦實戰發佈器</title>
     
@@ -131,9 +132,14 @@
             localStorage.setItem('gh_token', v);
         }
 
+        function escapeHtml(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
         function showPreview(btn) {
             const content = btn.closest('.article-item').querySelector('.post-content').value;
-            document.getElementById('preview-body').innerHTML = marked.parse(content);
+            // 先轉義原始 HTML 標籤再交給 marked：預覽中不執行任何內嵌 HTML/腳本
+            document.getElementById('preview-body').innerHTML = marked.parse(escapeHtml(content));
             document.getElementById('preview-box').style.display = 'flex';
         }
 

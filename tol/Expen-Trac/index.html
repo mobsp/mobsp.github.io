@@ -2,6 +2,7 @@
 <html lang="zh-TW" dir="ltr">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   
   <title>LINE Ledger - 極致仿 iOS LINE 智能對話記帳 Web App</title>
@@ -307,12 +308,16 @@
     }
   }
 
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
   function appendMessage(text, type) {
     const container = document.getElementById('chat-messages');
     const bubble = document.createElement('div');
     bubble.className = `chat-bubble ${type}`;
     const timeStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
-    bubble.innerHTML = `${text.replace(/\n/g, '<br>')}<div class="bubble-meta">${timeStr}</div>`;
+    bubble.innerHTML = `${escapeHtml(text).replace(/\n/g, '<br>')}<div class="bubble-meta">${timeStr}</div>`;
     container.appendChild(bubble);
     container.scrollTop = container.scrollHeight;
   }
@@ -331,8 +336,8 @@
       row.className = 'item-row';
       row.innerHTML = `
         <div>
-          <div class="item-category">${r.item} <span style="font-size:11px; font-weight:normal; color:var(--text-gray)">(${r.category})</span></div>
-          <div class="item-note">${r.date}</div>
+          <div class="item-category">${escapeHtml(r.item)} <span style="font-size:11px; font-weight:normal; color:var(--text-gray)">(${escapeHtml(r.category)})</span></div>
+          <div class="item-note">${escapeHtml(r.date)}</div>
         </div>
         <div class="item-amount">-$${r.amount}</div>
       `;
