@@ -15,6 +15,11 @@ function setStatus(text){
 }
 
 export function play(song){
+  /* 2026-12-24 round3-batch4：首次點歌才顯示原生播放器（之前無 src 時
+     Safari 會直接顯示 Unable to play media.），同時收起待播放提示。 */
+  const idle=document.getElementById("player-idle");
+  if(idle) idle.style.display="none";
+  audio.hidden=false;
   const label=`${song.title} | ${song.artist}`;
   if(nowPlaying) nowPlaying.textContent=`載入中：${label}`;
   setStatus("正在連線音源…");
