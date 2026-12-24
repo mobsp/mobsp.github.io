@@ -1,5 +1,14 @@
 document.addEventListener('DOMContentLoaded', async () => {
-  const data = await loadDataset();
+  // 2026-12-24 round3-batch3：與首頁相同的問題，載入失敗就整段中斷、頁面
+  // 停在「載入中…」。現在顯示錯誤與重試按鈕。
+  let data;
+  try {
+    data = await loadDataset();
+  } catch (e) {
+    qs('#result-meta').textContent = '資料載入失敗，請檢查連線後重試。';
+    qs('#results').innerHTML = `<div class="empty-state panel"><h3>資料載入失敗</h3><p>無法讀取 files.json，請檢查連線後再試。</p><p><button class="btn primary" type="button" onclick="location.reload()">重新載入</button></p></div>`;
+    return;
+  }
   const items = data.items;
 
   const folders = ['all', ...new Set(items.map(item => item.folder))];
