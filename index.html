@@ -836,9 +836,9 @@
 
         <a href="/tol/"
            class="action-btn btn-tools"
-           aria-label="前往工具庫">
+           aria-label="前往工具">
             <div class="btn-overlay">
-                <div class="btn-title">工具庫</div>
+                <div class="btn-title">工具</div>
             </div>
         </a>
     </main>
@@ -1182,14 +1182,11 @@
         if (container.childElementCount > 2) { return; }
         if (!Array.isArray(cards) || !cards.length) { return; }
         var frag = document.createDocumentFragment();
-        /* 2026-12-24 round3-batch1：與 module 的 renderCards 相同，
-           備援渲染也在最前方補回部落格／工具庫 2 張固定入口，
-           不讓同步內容把靜態入口整個換掉。 */
-        var fixedEntries = [
-            { id: 'blog', title: '部落格', url: '/blog/', image: '/assets/brand/ms-blog.JPEG' },
-            { id: 'tools', title: '工具庫', url: '/tol/', image: '/assets/brand/ms-tools.JPEG' }
-        ];
-        fixedEntries.concat(cards).forEach(function (card, index) {
+        /* 2026-12-25 round4-batch2：設定檔已是固定的 6 張入口卡
+           （部落格／音樂／短影音／工具／支援中心／設定），不再於
+           最前方補回部落格／工具庫固定入口，否則部落格與工具會
+           重複出現。round3-batch1 的補回邏輯至此退役。 */
+        cards.forEach(function (card, index) {
             if (!card || typeof card !== 'object') { return; }
             var id = sanitizeId(card.id, 'card-' + (index + 1));
             var title = String(card.title == null ? id : card.title).trim() || id;
@@ -1956,28 +1953,13 @@ async function initMobiSpace() {
         mainContainer.replaceChildren();
 
         /*
-         * 2026-12-24 round3-batch1：靜態部落格／工具庫入口不得被輪播吃掉。
-         * 原本 replaceChildren() 整個換掉靜態 2 張按鈕，而設定檔內沒有
-         * /blog/ 與 /tol/ 入口，完整載入後就點不到。改為每次渲染都在
-         * 最前方補回這 2 張固定入口；不寫入 currentCardsData，推送
-         * 設定檔時不會被當成掃描結果。
+         * 2026-12-25 round4-batch2：設定檔已是固定的 6 張入口卡
+         * （部落格／音樂／短影音／工具／支援中心／設定），直接渲染
+         * 設定檔內容，不再於最前方補回部落格／工具庫固定入口，
+         * 否則部落格與工具會重複出現。round3-batch1 的補回邏輯
+         * 至此退役（當時設定檔內沒有 /blog/ 與 /tol/ 入口）。
          */
-        const fixedEntries = [
-            {
-                id: 'blog',
-                title: '部落格',
-                url: '/blog/',
-                image: '/assets/brand/ms-blog.JPEG'
-            },
-            {
-                id: 'tools',
-                title: '工具庫',
-                url: '/tol/',
-                image: '/assets/brand/ms-tools.JPEG'
-            }
-        ];
-
-        [...fixedEntries, ...normalizedCards].forEach(card => {
+        normalizedCards.forEach(card => {
             const a =
                 document.createElement('a');
 
@@ -2955,11 +2937,12 @@ async function initMobiSpace() {
                     );
                 });
 
+            /* 2026-12-25 round4-batch2：標題與固定 6 張卡一致。 */
             const presetMeta = {
                 blog: '部落格',
-                tol: '工具庫',
-                music: '音樂頻道',
-                shorts: 'Shorts',
+                tol: '工具',
+                music: '音樂',
+                shorts: '短影音',
                 wiki: '支援中心',
                 setting: '設定'
             };
@@ -3035,13 +3018,29 @@ async function initMobiSpace() {
                     })
                     .filter(Boolean);
 
-            if (dynamicCards.length > 0) {
+            /*
+             * 2026-12-25 round4-batch2：首頁卡片滑塊固定為 6 張入口卡，
+             * 深度掃描結果只保留這 6 個目標（資料夾入口優先），其餘頁面
+             * 不再變成卡片，並按固定順序排列；否則掃描＋推送會把舊卡片
+             * 寫回設定檔，蓋掉手動重排。beta/ 與 _layouts/ 的排除仍
+             * 保留在上方過濾條件。
+             */
+            const PINNED_CARD_ORDER = ['blog', 'music', 'shorts', 'tol', 'wiki', 'setting'];
+            const pinnedCards = [];
+            for (const wantId of PINNED_CARD_ORDER) {
+                const found =
+                    dynamicCards.find(card => card && card.id === wantId && card.url.endsWith('/')) ||
+                    dynamicCards.find(card => card && card.id === wantId);
+                if (found) { pinnedCards.push(found); }
+            }
+
+            if (pinnedCards.length > 0) {
                 renderCards(
-                    dynamicCards
+                    pinnedCards
                 );
 
                 alert(
-                    `深度掃描成功！共找到 ${dynamicCards.length} 個 HTML / HTM 頁面。可以前往第 6 區塊將資料推送至雲端進行跨裝置同步！`
+                    `深度掃描完成！首頁卡片固定為 ${pinnedCards.length} 張入口（部落格／音樂／短影音／工具／支援中心／設定）。可以前往第 6 區塊將資料推送至雲端進行跨裝置同步！`
                 );
             } else {
                 alert(
@@ -3049,7 +3048,7 @@ async function initMobiSpace() {
                 );
             }
 
-            return dynamicCards;
+            return pinnedCards;
 
         } catch (error) {
             console.error(
