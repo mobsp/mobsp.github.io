@@ -61,18 +61,8 @@
                 } else if (['mp3', 'wav'].includes(extension)) {
                     container.innerHTML = `<p><b>檔案類型：音訊 (${extension})</b></p><audio controls src="${cdnUrl}"></audio>`;
                 } else if (['js'].includes(extension)) {
-                    const response = await fetch(cdnUrl);
-                    if (!response.ok) throw new Error("檔案讀取失敗 (HTTP " + response.status + ")");
-                    const jsCode = await response.text();
-                    
-                    container.innerHTML = `<p><b>檔案類型：JavaScript (已在前端自動執行)</b></p><pre>${escapeHtml(jsCode)}</pre>`;
-                    
-                    try {
-                        const dynamicFunc = new Function(jsCode);
-                        dynamicFunc();
-                    } catch (err) {
-                        console.error("JS 執行錯誤：", err);
-                    }
+                    // 已停用：為安全起見，不再下載並執行遠端 JavaScript 檔案。
+                    container.innerHTML = `<p><b>檔案類型：JavaScript</b></p><p style="color: orange;">⚠️ 此功能已停用：基於安全考量，本頁不再自動執行從 CDN 載入的 JavaScript。</p>`;
                 } else if (['json'].includes(extension)) {
                     const response = await fetch(cdnUrl);
                     if (!response.ok) throw new Error("檔案讀取失敗 (HTTP " + response.status + ")");

@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="zh-TW"><head><script>if(self!==top){top.location=self.location;}</script><script>if(self!==top){top.location=self.location;}</script>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:;">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>官方支援百科 | Ⲙ𝔬ⲃ¡ⳝ𝔭ⲁ𝔠ⲉ</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -114,6 +115,10 @@
     <script>
         const DATA_URL = '../data/wiki-info.json';
 
+        function escapeHtml(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
         async function initWiki() {
             const root = document.getElementById('wiki-root');
             try {
@@ -127,25 +132,25 @@
                     return acc;
                 }, {});
 
-                root.innerHTML = ''; / 清除載入中文字
+                root.innerHTML = ''; // 清除載入中文字
 
                 // 渲染每個分組
                 for (const category in groups) {
                     const groupDiv = document.createElement('div');
                     groupDiv.className = 'category-group';
-                    groupDiv.innerHTML = `<div class="category-title">${category}</div>`;
+                    groupDiv.innerHTML = `<div class="category-title">${escapeHtml(category)}</div>`;
 
                     groups[category].forEach(item => {
                         const wikiItem = document.createElement('div');
                         wikiItem.className = 'wiki-item';
                         wikiItem.innerHTML = `
                             <div class="wiki-header" onclick="toggleWiki(this)">
-                                <span class="tag">${item.tag}</span>
-                                <span class="question">${item.question}</span>
+                                <span class="tag">${escapeHtml(item.tag)}</span>
+                                <span class="question">${escapeHtml(item.question)}</span>
                                 <i class="fa-solid fa-chevron-down"></i>
                             </div>
                             <div class="wiki-body">
-                                <div class="wiki-content">${item.answer}</div>
+                                <div class="wiki-content">${escapeHtml(item.answer)}</div>
                             </div>
                         `;
                         groupDiv.appendChild(wikiItem);
