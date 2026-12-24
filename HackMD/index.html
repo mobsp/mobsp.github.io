@@ -334,36 +334,55 @@
         }
     }, true);
 
-    // 嚴密防護 DevTools 偵測核心 (無限 Debug 輪迴)
-    setInterval(() => {
-        const start = performance.now();
-        debugger;
-        if (performance.now() - start > 100) {
-            document.body.innerHTML = '<h1 style="color:#ff453a;text-align:center;margin-top:40vh;">🚨 警告：檢測到開發者除錯行為，系統已鎖定！</h1>';
-        }
-    }, 500);
+    // 2026-12-24 round3-batch3：移除 DevTools 偵測的 debugger 無限輪迴。
+    // debugger 敘述在任何掛上偵錯器時都會暫停主執行緒（含以 CDP 驅動頁面的
+    // 自動化瀏覽器），每 500ms 觸發一次足以讓頁面長時間停在「載入中...」；
+    // 且逾時判定會把整個 body 換成鎖定訊息，等於自己把頁面打壞。
+    // 被動防護（右鍵／選取／複製／除錯快捷鍵攔截）保留，不影響正常使用。
 
     /* =========================================================================
        2️⃣ Base64 書庫解密與列表加載處理 (整合非同步串流大檔案解密 & DOMPurify XSS 淨化)
        ========================================================================= */
     let currentArticleId = null;
 
+    // 2026-12-24 round3-batch3：列表載入加 8 秒逾時、先畫本機快取、失敗可重試。
+    // 原本 fetch 沒有逾時、又只在 window.onload 才啟動，任一環節拖住就讓頁面
+    // 在「載入中...」乾等數分鐘；現在快取先上畫面，網路回來再更新。
+    const LIST_CACHE_KEY = 'hackmd_list_cache_v1';
+    function escapeHtml(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function renderBookList(listData, container) {
+        container.innerHTML = '';
+        listData.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'article-item';
+            card.innerHTML = `<h3>${escapeHtml(item.title)}</h3><p>作者：${escapeHtml(item.author)} · 分類：${escapeHtml(item.category)}</p>`;
+            card.onclick = () => loadSecretArticle(item.filename, item.title);
+            container.appendChild(card);
+        });
+    }
+    function fetchWithTimeout(url, ms) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), ms);
+        return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+    }
     async function initBookList() {
         const container = document.getElementById('list-container');
         try {
-            const response = await fetch('./info/list.json');
+            const cached = JSON.parse(localStorage.getItem(LIST_CACHE_KEY) || 'null');
+            if (Array.isArray(cached) && cached.length) renderBookList(cached, container);
+        } catch (e) {}
+        try {
+            const response = await fetchWithTimeout('./info/list.json', 8000);
             if (!response.ok) throw new Error();
             const listData = await response.json();
-            container.innerHTML = '';
-            listData.forEach(item => {
-                const card = document.createElement('div');
-                card.className = 'article-item';
-                card.innerHTML = `<h3>${item.title}</h3><p>作者：${item.author} · 分類：${item.category}</p>`;
-                card.onclick = () => loadSecretArticle(item.filename, item.title);
-                container.appendChild(card);
-            });
+            try { localStorage.setItem(LIST_CACHE_KEY, JSON.stringify(listData)); } catch (e) {}
+            renderBookList(listData, container);
         } catch {
-            container.innerHTML = `<div style="text-align:center;color:#ff453a;">讀取 info/list.json 失敗或離線</div>`;
+            if (!container.querySelector('.article-item')) {
+                container.innerHTML = `<div style="text-align:center;color:#ff453a;">讀取 info/list.json 失敗或離線<br><br><button onclick="initBookList()" style="padding:10px 20px;background:var(--accent-color);color:#fff;border:none;border-radius:8px;font-size:16px;cursor:pointer;">重新載入</button></div>`;
+            }
         }
     }
 
@@ -538,14 +557,15 @@
         }
     }
 
-    // 初始化 App
-    window.onload = () => {
+    // 初始化 App（2026-12-24 round3-batch3：改在 DOMContentLoaded 就啟動，
+    // 不再等 window.onload——任一子資源載入拖慢都會讓列表卡在「載入中...」）
+    document.addEventListener('DOMContentLoaded', () => {
         initBookList();
         loadUserSettings(); // 👈 確保啟動時載入儲存的偏好設定
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('./sw.js');
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
-    };
+    });
 </script>
 </body>
 </html>
