@@ -154,7 +154,7 @@
     <h3 style="margin-top: 0;">IDE 自定義設定</h3>
     <div style="display: flex; flex-direction: column; gap: 15px;">
         <label>佈局模式：
-            <select onchange="changeLayout(this.value)" style="width: 100%; padding: 8px;">
+            <select id="layout-select" onchange="changeLayout(this.value)" style="width: 100%; padding: 8px;">
                 <option value="layout-three">三欄模式 (HTML+CSS+JS)</option>
                 <option value="layout-single">單欄模式 (僅 HTML)</option>
             </select>
@@ -288,6 +288,13 @@
             document.getElementById('code-html').value = d.h || "";
             document.getElementById('code-css').value = d.c || "";
             document.getElementById('code-js').value = d.j || "";
+        }
+        // 2026-12-24 round3-batch4：手機直向三欄並排時每欄僅約 130px，CSS/JS 面板擠佔編輯區；
+        // 窄螢幕（<700px）初載預設單欄（僅 HTML），使用者仍可在設定切回三欄。
+        if (window.innerWidth < 700) {
+            document.body.className = 'layout-single';
+            const layoutSelect = document.getElementById('layout-select');
+            if (layoutSelect) layoutSelect.value = 'layout-single';
         }
     };
 </script>

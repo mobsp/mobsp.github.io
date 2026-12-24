@@ -176,27 +176,50 @@
     // 掃描是否失敗（API 404/限流/斷網時為 true，畫面顯示錯誤而非空白）
     let scanFailed = false;
 
-    /**
-     * 遞迴掃描 GitHub 資料夾內所有 HTML 檔案
-     */
-    async function scanRepository(path = TARGET_FOLDER) {
-      const apiUrl = `https://api.github.com/repos/${GH_USER}/${GH_REPO}/contents/${path}`;
+    // 2026-12-24 round3-batch4：初載空白數秒的原因是遞迴掃描 GitHub API 時
+    // 同層目錄逐一 await（每層一次未認證請求），且無快取、無逾時；
+    // API 一慢或限流就一直停在掃描中。改為：同層並行＋單次請求 8 秒逾時、
+    // localStorage 快取 1 小時（先畫快取、背景更新），單一目錄失敗不拖垮整批。
+    const CACHE_KEY = "mobsp-tourl-tools-v1";
+    const CACHE_TTL_MS = 60 * 60 * 1000;
+    function readToolsCache() {
       try {
-        const response = await fetch(apiUrl);
-        if (!response.ok) throw new Error(`讀取失敗: ${path}`);
-        const items = await response.json();
+        const d = JSON.parse(localStorage.getItem(CACHE_KEY));
+        if (!d || !Array.isArray(d.items) || Date.now() - d.savedAt > CACHE_TTL_MS) return null;
+        return d.items;
+      } catch (e) { return null; }
+    }
+    function writeToolsCache(items) {
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items })); } catch (e) {}
+    }
+    async function fetchJson(url, ms = 8000) {
+      const c = new AbortController();
+      const timer = setTimeout(() => c.abort(), ms);
+      try {
+        const r = await fetch(url, { signal: c.signal });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return await r.json();
+      } finally { clearTimeout(timer); }
+    }
 
-        for (const item of items) {
+    /**
+     * 遞迴掃描 GitHub 資料夾內所有 HTML 檔案（同層目錄並行抓取）
+     */
+    async function scanRepository(path = TARGET_FOLDER, out = allTools) {
+      const apiUrl = `https://api.github.com/repos/${GH_USER}/${GH_REPO}/contents/${path}`;
+      const items = await fetchJson(apiUrl);
+      await Promise.all(items.map(async (item) => {
+        try {
           if (item.type === "dir") {
             // 進入深層資料夾遞迴掃描
-            await scanRepository(item.path);
+            await scanRepository(item.path, out);
           } else if (item.type === "file" && item.name.endsWith(".html")) {
             // 過濾掉展示牆首頁本身
-            if (item.path === `${TARGET_FOLDER}/index.html`) continue;
+            if (item.path === `${TARGET_FOLDER}/index.html`) return;
 
             // 取得相對於 /tol/ 的相對路徑
             const relativePath = item.path.substring(TARGET_FOLDER.length + 1);
-            
+
             // 分析並產生展示名稱
             let rawName = item.name.replace(".html", "");
             if (rawName.toLowerCase() === "index") {
@@ -210,17 +233,17 @@
               .map(word => word.charAt(0).toUpperCase() + word.slice(1))
               .join(' ');
 
-            allTools.push({
+            out.push({
               name: displayName,
               url: `${BASE_URL}${relativePath}`,
               hint: `/tol/${relativePath}`
             });
           }
+        } catch (e) {
+          console.error("掃描儲存庫發生錯誤:", item.path, e);
+          scanFailed = true;
         }
-      } catch (error) {
-        console.error("掃描儲存庫發生錯誤:", error);
-        scanFailed = true;
-      }
+      }));
     }
 
     // 渲染工具卡片至畫面
@@ -265,11 +288,31 @@
       render(filtered);
     });
 
-    // 初始化自動掃描
+    // 初始化自動掃描：有快取先畫快取，背景再更新；無快取才顯示掃描中
     (async () => {
-      grid.innerHTML = `<div style="grid-column: 1/-1; color: var(--accent); text-align: center; padding: 2rem;">🔍 正在掃描雲端儲存庫...</div>`;
-      await scanRepository();
-      render(allTools);
+      const cached = readToolsCache();
+      if (cached && cached.length) {
+        allTools = cached;
+        render(allTools);
+      } else {
+        grid.innerHTML = `<div style="grid-column: 1/-1; color: var(--accent); text-align: center; padding: 2rem;">🔍 正在掃描雲端儲存庫...</div>`;
+      }
+      const fresh = [];
+      scanFailed = false;
+      try {
+        await scanRepository(TARGET_FOLDER, fresh);
+      } catch (e) {
+        console.error("掃描儲存庫發生錯誤:", e);
+        scanFailed = true;
+      }
+      if (fresh.length) {
+        allTools = fresh;
+        writeToolsCache(fresh);
+        render(allTools);
+      } else if (!cached || !cached.length) {
+        render([]);
+      }
+      // 背景更新失敗但有快取時，保留快取畫面，不把頁面刷成空白或錯誤
     })();
   </script>
 
