@@ -181,7 +181,7 @@
       </div>
       <div class="chat-input-bar">
         <input type="text" class="chat-input" id="chat-input" placeholder="輸入品項與金額，例如: 晚餐 250">
-        <button class="send-btn" onclick="handleSend()">發送</button>
+        <button class="send-btn" id="send-btn" onclick="handleSend()">發送</button>
       </div>
     </section>
 
@@ -238,6 +238,31 @@
   let records = [];
   const DATA_PATH = '/data/expen-trac-data.json';
 
+  // 2026-12-24 round3-batch3：一次送出只記一筆。
+  // 程式裡送出只有一處綁定（按鈕 onclick），且輸入框會同步清空，
+  // 單純雙擊按鈕不會重複；實測的兩筆相同紀錄最可能來自重複手勢
+  // （連點／Enter＋點擊各觸發一次）或本機已殘留的重複資料。
+  // 三道防線：(1) 3 秒內內容完全相同的送出視為重複手勢直接忽略；
+  // (2) 送出後 600ms 內停用按鈕；(3) 載入時把 3 秒內寫入的內容完全
+  // 相同舊紀錄合併為一筆（相隔較久的相同消費視為兩次獨立記帳，保留）。
+  let lastSubmit = { key: '', at: 0 };
+  function dedupeRecords(list) {
+    const seenContent = new Set();
+    const firstTs = {};
+    return list.filter(function (r) {
+      if (!r) return false;
+      const key = [r.item, r.amount, r.category, r.date].join('|');
+      const ts = typeof r.ts === 'number' ? r.ts : (typeof r.id === 'number' ? r.id : NaN);
+      if (seenContent.has(key)) {
+        const prevTs = firstTs[key];
+        if (!isNaN(ts) && !isNaN(prevTs) && Math.abs(ts - prevTs) < 3000) return false;
+      }
+      seenContent.add(key);
+      if (!isNaN(ts) && firstTs[key] === undefined) firstTs[key] = ts;
+      return true;
+    });
+  }
+
   // 自動讀取 data/expen-trac-data.json，並與本機 localStorage 的記帳合併
   // （寫入走 localStorage、讀取走 JSON 檔是兩條路徑：過去 JSON 檔有效時會
   // 蓋掉本機紀錄，換頁重載後統計就歸零；改為以 id 合併，本機紀錄優先）
@@ -255,8 +280,10 @@
       const parsed = JSON.parse(localStorage.getItem('line_ledger_records') || '[]');
       if (Array.isArray(parsed)) localRecords = parsed;
     } catch (e) { localRecords = []; }
+    localRecords = dedupeRecords(localRecords);
+    try { localStorage.setItem('line_ledger_records', JSON.stringify(localRecords)); } catch (e) {}
     const seen = new Set(localRecords.map(r => r.id));
-    records = localRecords.concat(fileRecords.filter(r => r && !seen.has(r.id)));
+    records = dedupeRecords(localRecords.concat(fileRecords.filter(r => r && !seen.has(r.id))));
     renderLedger();
   });
 
@@ -285,6 +312,19 @@
     const text = input.value.trim();
     if (!text) return;
 
+    // 防重複送出：3 秒內內容完全相同的送出只算一次
+    const now = Date.now();
+    if (text === lastSubmit.key && now - lastSubmit.at < 3000) return;
+    lastSubmit = { key: text, at: now };
+
+    // 送出後短暫停用按鈕，避免連點造成重複手勢
+    const sendBtn = document.getElementById('send-btn');
+    if (sendBtn) {
+      sendBtn.disabled = true;
+      sendBtn.style.opacity = '0.5';
+      setTimeout(function () { sendBtn.disabled = false; sendBtn.style.opacity = ''; }, 600);
+    }
+
     appendMessage(text, 'mine');
     input.value = '';
 
@@ -295,7 +335,8 @@
       const category = match[3] || '一般消費';
 
       const newRecord = {
-        id: Date.now(),
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+        ts: Date.now(),
         item,
         amount,
         category,
@@ -315,6 +356,11 @@
       }, 400);
     }
   }
+
+  // Enter 鍵送出：與按鈕共用 handleSend，不另開提交路徑
+  document.getElementById('chat-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); handleSend(); }
+  });
 
   function escapeHtml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
