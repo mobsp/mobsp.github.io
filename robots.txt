@@ -3,3 +3,4 @@ Allow: /
 Sitemap: https://mobsp.qzz.io/sitemap.xml
 Disallow: /admin/
 Disallow: /private/
+Disallow: /beta/
