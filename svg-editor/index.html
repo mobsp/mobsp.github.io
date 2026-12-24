@@ -112,35 +112,92 @@
         document.getElementById('canvas-mobi').style.backgroundColor = colors[v-1];
     }
 
-    async function init() {
+    // 2026-12-24 round3-batch2：設定檔內嵌備援，與 data/editor_config.json
+    // 同內容。舊版 init() 抓不到設定檔時只寫 console.error、控制項一個
+    // 也不建立，之後 mobiRender() 直接讀 .value 會拋 TypeError、執行產出
+    // 全無反應，也沒有任何提示；這正是複驗時「點了沒輸出」的成因
+    // （控制項要等 window.onload + fetch 完成才建立，載入慢時先點就拋錯）。
+    const FALLBACK_CONFIG = {
+  "ui_groups": [
+    {
+      "group_name": "核心視覺 (A-D)",
+      "controls": [
+        { "id": "size", "label": "尺寸 (Size)", "type": "select", "options": ["24px", "32px", "48px", "64px", "128px"] },
+        { "id": "bg_fill", "label": "1. 背景填充 (Base Fill)", "type": "color", "default": "#1e2227" },
+        { "id": "icon_fill", "label": "2. 圖示填充 (Icon Fill)", "type": "color", "default": "#00cec9" },
+        { "id": "icon_stroke", "label": "3. 圖示線條 (Icon Stroke)", "type": "color", "default": "#ffffff" },
+        { "id": "gradient", "label": "漸層模式 (D)", "type": "select", "options": ["關閉", "線性漸層", "逕向漸層"] },
+        { "id": "rotate_mode", "label": "旋轉角度 (C)", "type": "select", "options": ["0°", "90°", "180°", "270°", "自由旋轉"] },
+        { "id": "dark_mode_opt", "label": "介面模式 (A/B)", "type": "select", "options": ["模式 A: 深色主題", "模式 B: 淺色主題"] }
+      ]
+    },
+    {
+      "group_name": "型態與特效 (B-C)",
+      "controls": [
+        { "id": "radius_mode", "label": "底座圓角 (B)", "type": "select", "options": ["12px", "0px", "25px", "50% (圓形)"] },
+        { "id": "flip", "label": "鏡像翻轉 (C)", "type": "select", "options": ["無", "水平翻轉", "垂直翻轉"] },
+        { "id": "shadow_mode", "label": "陰影強度 (A)", "type": "select", "options": ["無", "柔和", "強烈"] }
+      ]
+    },
+    {
+      "group_name": "輸出與動態 (E-L)",
+      "controls": [
+        { "id": "anim_level", "label": "動態程度 (E)", "type": "select", "options": ["0: 靜態", "1: 呼吸跳動", "2: 懸停浮動", "3: 旋轉動畫"] },
+        { "id": "format", "label": "代碼格式 (G)", "type": "select", "options": ["CSS Mask (推薦)", "SVG Inline", "Base64"] },
+        { "id": "minify", "label": "代碼壓縮 (I)", "type": "select", "options": ["開啟", "關閉"] }
+      ]
+    }
+  ]
+}
+;
+
+    function buildControls(data) {
         const root = document.getElementById('ui-container');
+        root.innerHTML = '';
+        data.ui_groups.forEach(g => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `<h4>${g.group_name}</h4>`;
+            g.controls.forEach(c => {
+                const f = document.createElement('div');
+                f.style.marginBottom = "15px";
+                f.innerHTML = `<label>${c.label}</label>`;
+                const el = c.type === 'select' ? document.createElement('select') : document.createElement('input');
+                el.id = c.id;
+                if(c.type === 'select') {
+                    c.options.forEach(o => el.add(new Option(o, o)));
+                } else {
+                    el.type = c.type; el.value = c.default;
+                }
+                el.oninput = mobiUpdate;
+                f.appendChild(el);
+                card.appendChild(f);
+            });
+            root.appendChild(card);
+        });
+    }
+
+    async function init() {
+        let usedFallback = false;
         try {
             const res = await fetch('../data/editor_config.json');
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
-            data.ui_groups.forEach(g => {
-                const card = document.createElement('div');
-                card.className = 'card';
-                card.innerHTML = `<h4>${g.group_name}</h4>`;
-                g.controls.forEach(c => {
-                    const f = document.createElement('div');
-                    f.style.marginBottom = "15px";
-                    f.innerHTML = `<label>${c.label}</label>`;
-                    const el = c.type === 'select' ? document.createElement('select') : document.createElement('input');
-                    el.id = c.id;
-                    if(c.type === 'select') {
-                        c.options.forEach(o => el.add(new Option(o, o)));
-                    } else {
-                        el.type = c.type; el.value = c.default;
-                    }
-                    el.oninput = mobiUpdate;
-                    f.appendChild(el);
-                    card.appendChild(f);
-                });
-                root.appendChild(card);
-            });
-            setTimeout(loadSettings, 300); 
-            mobiUpdate();
-        } catch(e) { console.error("JSON Error", e); }
+            if (!data.ui_groups) throw new Error('bad config');
+            buildControls(data);
+        } catch(e) {
+            console.error("JSON Error", e);
+            usedFallback = true;
+            buildControls(FALLBACK_CONFIG);
+        }
+        if (usedFallback) {
+            const note = document.createElement('div');
+            note.className = 'card';
+            note.innerHTML = '<h4>提示</h4><div style="font-size:12px;color:#aaa">設定檔載入失敗，已使用預設控制項；執行產出仍可正常使用。</div>';
+            document.getElementById('ui-container').prepend(note);
+        }
+        setTimeout(loadSettings, 300);
+        mobiUpdate();
     }
 
     function mobiUpdate() {
@@ -169,20 +226,22 @@
     }
 
     function mobiRender() {
-        const bg = document.getElementById('bg_fill').value;
-        const fill = document.getElementById('icon_fill').value;
-        const stroke = document.getElementById('icon_stroke').value;
-        const rad = document.getElementById('radius_mode').value;
+        // 2026-12-24 round3-batch2：控制項尚未建立時也用預設值產出，
+        // 不再拋錯、空白。預設值與 mobiUpdate() 一致。
+        const bg = document.getElementById('bg_fill')?.value || '#1e2227';
+        const fill = document.getElementById('icon_fill')?.value || '#00cec9';
+        const stroke = document.getElementById('icon_stroke')?.value || '#ffffff';
+        const rad = document.getElementById('radius_mode')?.value || '12px';
         const code = `<div style="background:${bg}; border-radius:${rad}; display:flex; align-items:center; justify-content:center; width:64px; height:64px;">\n  <div style="background:${fill}; filter:drop-shadow(0 0 1px ${stroke}); -webkit-mask:url('${svgUrl}') no-repeat center/contain; width:60%; height:60%;"></div>\n</div>`;
         document.getElementById('mobi-out').textContent = code;
     }
 
     function saveSettings() {
         const data = {
-            bg: document.getElementById('bg_fill').value,
-            fill: document.getElementById('icon_fill').value,
-            stroke: document.getElementById('icon_stroke').value,
-            rad: document.getElementById('radius_mode').value
+            bg: document.getElementById('bg_fill')?.value || '#1e2227',
+            fill: document.getElementById('icon_fill')?.value || '#00cec9',
+            stroke: document.getElementById('icon_stroke')?.value || '#ffffff',
+            rad: document.getElementById('radius_mode')?.value || '12px'
         };
         localStorage.setItem('mobi_save', JSON.stringify(data));
         alert('風格已儲存');
@@ -204,7 +263,13 @@
     function mobiClear() { document.getElementById('mobi-out').textContent = ''; }
     function doShare() { if(navigator.share) navigator.share({title:'莫比編輯器', url:window.location.href}); else alert('請複製網址分享'); }
 
-    window.onload = init;
+    // 2026-12-24 round3-batch2：控制項在 DOMContentLoaded 就建立，不再等
+    // window.onload（外部 CSS 卡住會拖著控制項不出來，先點執行就拋錯）。
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
 </script>
 
 

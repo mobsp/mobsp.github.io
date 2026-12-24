@@ -94,7 +94,7 @@
     <label><input type="checkbox" id="ssl-lock"> 顯示 SSL 鎖頭</label><br>
     <button id="close-settings">關閉</button>
   </div>
-  <div class="modal devtools-modal hidden" id="devtools-modal" role="dialog" aria-modal="true"><h2>開發者工具</h2><pre id="console-output"></pre><button id="close-devtools">關閉</button></div>
+  <div class="modal devtools-modal hidden" id="devtools-modal" role="dialog" aria-modal="true"><h2>開發者工具</h2><p style="font-size:12px;opacity:.75;margin:0 0 10px">模擬主控台：僅顯示模擬器內部的 console 訊息。靜態 Pages 環境沒有真正的開發者工具通訊能力，無法檢查 iframe 內頁面的網路請求與 DOM。</p><pre id="console-output"></pre><button id="close-devtools">關閉</button></div>
 
   <!-- Core scripts -->
   <script src="data/main/init.js" defer=""></script>

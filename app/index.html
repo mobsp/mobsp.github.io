@@ -124,7 +124,66 @@ const Nexus = {
 
     async init() {
         this.renderShell();
+        this.renderCached();
         await this.syncAll();
+    },
+
+    // 先畫上次成功抓到的快取（localStorage），網路回來再更新
+    renderCached() {
+        let cached = null;
+        try { cached = JSON.parse(localStorage.getItem('nexus_sections_v1') || 'null'); } catch (e) {}
+        if (!cached) return;
+        for (const sec of this.sections) {
+            if (Array.isArray(cached[sec.id])) this.renderItems(sec.id, cached[sec.id]);
+        }
+    },
+
+    saveCache(id, items) {
+        try {
+            const cached = JSON.parse(localStorage.getItem('nexus_sections_v1') || '{}') || {};
+            cached[id] = items;
+            localStorage.setItem('nexus_sections_v1', JSON.stringify(cached));
+        } catch (e) {}
+    },
+
+    // 2026-12-24 round3-batch3：五區同步原本是「window.onload 才啟動、
+    // 五個 GitHub API 請求循序 await、沒有逾時、沒有快取」——任一請求卡住
+    // 或被 GitHub 未登入限流（60 次/小時）擋下，四區就一直停在「同步中...」。
+    // 改為五區並行、各 8 秒逾時、失敗顯示原因與重試，不讓頁面乾等。
+    // （實測佐證：未登入 API 從本機出口 IP 已是 403 限流，remaining 0。）
+    async fetchSection(sec) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8000);
+        try {
+            const res = await fetch(`https://api.github.com/repos/${this.env.owner}/${this.env.repo}/contents/${sec.path}`, { signal: controller.signal });
+            if (res.status === 403) throw new Error('GitHub API 已達未登入限流，請稍後再試');
+            if (!res.ok) throw new Error('讀取失敗（HTTP ' + res.status + '）');
+            let items = await res.json();
+            if (!Array.isArray(items)) throw new Error('讀取失敗（回應格式不符）');
+            if (sec.filter) items = items.filter(sec.filter);
+            this.saveCache(sec.id, items);
+            this.renderItems(sec.id, items);
+        } catch (e) {
+            const el = document.getElementById(`list-body-${sec.id}`);
+            if (el && !el.querySelector('.data-row')) {
+                const msg = e && e.name === 'AbortError' ? '連線逾時（8 秒）' : (e.message || '讀取失敗');
+                el.innerHTML = `<div style="padding:10px; color:red;">${msg} <button type="button" onclick="Nexus.retrySection('${sec.id}')" style="margin-left:8px; padding:4px 12px; background:var(--accent); color:#000; border:none; border-radius:5px; font-size:0.7rem; font-weight:bold;">重試</button></div>`;
+            }
+        } finally {
+            clearTimeout(timer);
+        }
+    },
+
+    async syncAll() {
+        await Promise.allSettled(this.sections.map(sec => this.fetchSection(sec)));
+    },
+
+    retrySection(id) {
+        const sec = this.sections.find(s => s.id === id);
+        if (!sec) return;
+        const el = document.getElementById(`list-body-${sec.id}`);
+        if (el) el.innerHTML = `<div style="padding:15px; font-size:0.6rem;">🔄 同步中...</div>`;
+        this.fetchSection(sec);
     },
 
     renderShell() {
@@ -137,21 +196,7 @@ const Nexus = {
         `).join('');
     },
 
-    async syncAll() {
-        for (const sec of this.sections) {
-            try {
-                const res = await fetch(`https://api.github.com/repos/${this.env.owner}/${this.env.repo}/contents/${sec.path}`);
-                let items = await res.json();
-                
-                // 強大讀取邏輯：過濾檔案並確保是 HTML 或指定類型
-                if (sec.filter) items = items.filter(sec.filter);
-                
-                this.renderItems(sec.id, items);
-            } catch (e) {
-                document.getElementById(`list-body-${sec.id}`).innerHTML = `<div style="padding:10px; color:red;">讀取失敗</div>`;
-            }
-        }
-    },
+
 
     renderItems(id, items) {
         const container = document.getElementById(`list-body-${id}`);
@@ -201,7 +246,9 @@ const Nexus = {
     }
 };
 
-window.onload = () => Nexus.init();
+// 2026-12-24 round3-batch3：改在 DOMContentLoaded 就啟動，不再等 window.onload
+//（頁首品牌圖等子資源拖慢時，四區會一直停在「同步中...」）
+document.addEventListener('DOMContentLoaded', () => Nexus.init());
 </script>
 
 

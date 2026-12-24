@@ -9,3 +9,5 @@ button{margin:5px}
 #now-playing{font-size:14px;margin-bottom:6px}
 #player-status{font-size:12px;color:#9ab}
 #player-bar audio{width:100%}
+/* 2026-12-24 round3-batch4：未選曲前的待播放提示（原生播放器此時隱藏） */
+#player-idle{font-size:12px;color:#9ab;padding:6px 0}

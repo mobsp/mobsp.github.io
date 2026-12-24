@@ -38,6 +38,14 @@
            不再是無聲全黑、進度永遠 0% */
         .video-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; font-size: 12px; color: #aaa; background: rgba(0,0,0,0.6); pointer-events: none; }
 
+        /* 2026-12-24 round3-batch2：全螢幕播放器載入失敗遮罩。
+           舊版全螢幕卡片只有 error 事件會改寫小字進度；媒體來源連線
+           一直掛著不回應時 error 永不觸發，畫面永遠黑底 0%。 */
+        .card-error { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; font-size: 13px; line-height: 1.7; color: #ddd; background: rgba(0,0,0,0.75); }
+        .card-error button { background: transparent; border: 1px solid #00cec9; color: #00cec9; border-radius: 8px; padding: 8px 22px; font-size: 13px; cursor: pointer; }
+        .loader-box.failed .music-disc { animation: none; opacity: 0.35; }
+        .load-pct.failed { color: #ff6b6b; }
+
         /* 全螢幕磁吸播放器 */
         #player-overlay { position: fixed; inset: 0; background: #000; z-index: 2000; display: none; }
         .shorts-wrapper { height: 100dvh; width: 100vw; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; }
@@ -117,7 +125,7 @@
                 // 全部 (Feed)
                 const fItem = document.createElement('div');
                 fItem.className = 'feed-item';
-                fItem.innerHTML = `<div style="padding:15px; font-weight:bold; font-size:14px"><img src="/assets/brand/ms-logo.JPEG" style="width:30px; height:30px; border-radius:50%; vertical-align:middle; margin-right:10px; object-fit:cover">莫比空間 · Shorts #${idx + 1}</div><div class="video-preview" onclick="openPlayer(${idx})"><video src="${src}#t=0.1" poster="/assets/brand/ms-logo.JPEG" muted playsinline preload="auto"></video><div class="video-error" style="display:none">影片無法載入，請檢查網路後重試</div></div>`;
+                fItem.innerHTML = `<div style="padding:15px; font-weight:bold; font-size:14px"><img src="/assets/brand/ms-logo.JPEG" style="width:30px; height:30px; border-radius:50%; vertical-align:middle; margin-right:10px; object-fit:cover">莫比空間 · Shorts #${idx + 1}</div><div class="video-preview" onclick="openPlayer(${idx})"><video src="${src}#t=0.1" poster="/assets/brand/ms-logo.JPEG" muted playsinline preload="auto"></video><div class="video-error" style="display:none">影片無法載入：媒體來源連線失敗，請稍後再試</div></div>`;
                 feed.appendChild(fItem);
 
                 // 影片 (Grid)
@@ -132,6 +140,7 @@
                 card.className = 'short-card';
                 card.innerHTML = `
                     <video loop playsinline data-src="${src}" muted preload="auto" onclick="this.paused?this.play():this.pause()"></video>
+                    <div class="card-error" style="display:none"><div>影片無法播放<br>媒體來源連線逾時或無回應（files.catbox.moe），站內無替代影片；更換影片來源後即可恢復播放。</div><button type="button" onclick="retryShort(event, ${idx})">重試</button></div>
                     <div class="side-bar">
                         <div class="action-item" onclick="toggleMute(event)"><i class="fa-solid fa-volume-xmark mute-icon"></i><span>音量</span></div>
                         <div class="action-item" onclick="shareVideo(event)"><i class="fa-solid fa-share"></i><span>分享</span></div>
@@ -176,6 +185,53 @@
         }
 
         // 追蹤檔案載入進度邏輯
+        // 2026-12-24 round3-batch2：全螢幕卡片加逾時判定。實測 files.catbox.moe
+        // 連線會一直掛著（curl 10 秒以上無回應、無 HTTP 狀態），error 事件
+        // 不觸發、progress 事件不來，舊版進度永遠停在 0% 黑畫面。
+        // 現在 src 設定後 12 秒仍無資料（readyState < 2）就判定失敗：
+        // 進度改顯示「載入失敗」、停止旋轉圓盤、顯示原因與重試按鈕。
+        function markFullscreenFailed(card) {
+            if (!card || card.dataset.failed) return;
+            card.dataset.failed = '1';
+            const pct = card.querySelector('.load-pct');
+            if (pct) { pct.innerText = '載入失敗'; pct.classList.add('failed'); }
+            const box = card.querySelector('.loader-box');
+            if (box) box.classList.add('failed');
+            const err = card.querySelector('.card-error');
+            if (err) err.style.display = 'flex';
+        }
+        function clearFullscreenFailed(card) {
+            if (!card) return;
+            delete card.dataset.failed;
+            const pct = card.querySelector('.load-pct');
+            if (pct) { pct.innerText = '0%'; pct.classList.remove('failed', 'finished'); }
+            const box = card.querySelector('.loader-box');
+            if (box) box.classList.remove('failed');
+            const err = card.querySelector('.card-error');
+            if (err) err.style.display = 'none';
+        }
+        function armLoadTimeout(video, card, ms) {
+            if (!video || !card) return;
+            if (video._loadTimer) clearTimeout(video._loadTimer);
+            video._loadTimer = setTimeout(() => {
+                if (video.readyState < 2 && !video.error) markFullscreenFailed(card);
+            }, ms || 12000);
+        }
+        function retryShort(e, idx) {
+            if (e) e.stopPropagation();
+            const card = document.querySelectorAll('.short-card')[idx];
+            if (!card) return;
+            const video = card.querySelector('video');
+            clearFullscreenFailed(card);
+            if (video) {
+                const src = video.dataset.src;
+                video.removeAttribute('src');
+                video.load();
+                video.src = src;
+                armLoadTimeout(video, card, 12000);
+                video.play().catch(() => {});
+            }
+        }
         function setupProgressTracking() {
             document.querySelectorAll('.short-card').forEach(card => {
                 const video = card.querySelector('video');
@@ -193,13 +249,21 @@
                     pctText.innerText = '100%';
                     pctText.classList.add('finished');
                 });
-                // 2026-12-24 round2-batch1：全螢幕播放器載入失敗時顯示
-                //「載入失敗」，不再永遠停在 0%。
                 video.addEventListener('error', () => {
-                    pctText.innerText = '載入失敗';
+                    if (video._loadTimer) clearTimeout(video._loadTimer);
+                    markFullscreenFailed(card);
                 });
                 video.addEventListener('canplay', () => {
-                    if (pctText.innerText === '載入失敗') pctText.innerText = '';
+                    if (video._loadTimer) clearTimeout(video._loadTimer);
+                    if (card.dataset.failed) {
+                        delete card.dataset.failed;
+                        const err = card.querySelector('.card-error');
+                        if (err) err.style.display = 'none';
+                        const box = card.querySelector('.loader-box');
+                        if (box) box.classList.remove('failed');
+                        pctText.innerText = '';
+                        pctText.classList.remove('failed');
+                    }
                 });
             });
         }
@@ -223,7 +287,8 @@
             cards[idx].scrollIntoView();
             const v = cards[idx].querySelector('video');
             if(!v.src) v.src = v.dataset.src;
-            v.play();
+            armLoadTimeout(v, cards[idx], 12000);
+            v.play().catch(() => {});
         }
 
         function closePlayer() {
@@ -242,17 +307,24 @@
             const observer = new IntersectionObserver((entries) => {
                 entries.forEach(entry => {
                     const v = entry.target;
-                    if (entry.isIntersecting) { if(!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } 
+                    if (entry.isIntersecting) { if(!v.src) { v.src = v.dataset.src; armLoadTimeout(v, v.closest('.short-card'), 12000); } v.play().catch(() => {}); } 
                     else { v.pause(); v.currentTime = 0; }
                 });
             }, { root: document.getElementById('shortsWrapper'), threshold: 0.6 });
             document.querySelectorAll('.short-card video').forEach(v => observer.observe(v));
         }
 
-        window.onload = () => {
+        // 2026-12-24 round3-batch2：init 改在 DOMContentLoaded 就跑，不再等
+        // window.onload（外部字型／CSS 卡住會拖著整個列表不出來）；開場
+        // 遮罩仍等 load 後再淡出。
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
             init();
+        }
+        window.addEventListener('load', () => {
             setTimeout(() => { document.getElementById('splash-screen').classList.add('hide'); }, 1000);
-        };
+        });
     </script>
 
 

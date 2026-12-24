@@ -201,6 +201,8 @@ def scan_html_files() -> list[str]:
     排除：
     - .git
     - node_modules
+    - beta（測試頁，不得變成首頁卡片）
+    - _layouts（版型樣板，不得變成首頁卡片）
 
     同時對結果排序，確保輸出順序穩定。
     """
@@ -209,6 +211,11 @@ def scan_html_files() -> list[str]:
     excluded_directories = {
         ".git",
         "node_modules",
+        # 2026-12-24 round3-batch1：beta/ 是測試頁（01–30、TEST 等），
+        # _layouts/ 是版型樣板；不得變成首頁卡片，否則下次同步會把
+        # 測試卡片寫回 data/home-cardslider-config.json。
+        "beta",
+        "_layouts",
     }
 
     for root, dirs, files in os.walk("."):

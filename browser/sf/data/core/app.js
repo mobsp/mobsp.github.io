@@ -1,22 +1,9 @@
-
-/* [Zenith-Ultimate-Applied-v3] */
-// A. 頂級數據緩存 (Stale-While-Revalidate 邏輯預備)
-const cacheFirst = async (req) => {
-    const cache = await caches.open('v1');
-    const cached = await cache.match(req);
-    return cached || fetch(req).then(res => { cache.put(req, res.clone()); return res; });
-};
-
-// B. 抗干擾/防爬蟲保護 (限制 Console 偵錯)
-if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'production') {
-    setInterval(() => { debugger; }, 1000); 
-}
-
-// C. 自動化錯誤回傳 (Sentry-like 簡易實作)
-window.onerror = (m, u, l) => { fetch('/log', {method:'POST', body: JSON.stringify({m,u,l})}); };
-
-// D. 指數退避重試
-const fetchWithRetry = (u,o,r=3) => fetch(u,o).catch(e => r>0 ? fetchWithRetry(u,o,r-1) : Promise.reject(e));
+// 2026-12-24 round3-batch2：移除與 init.js 重複的 Zenith 表頭。
+// 舊版 16 支 classic script 都在頂層宣告 const cacheFirst /
+// fetchWithRetry，共享全域詞彙環境，第二支起全部拋
+// SyntaxError（Identifier has already been declared）、整支不執行，
+// 所以歷史／開發者工具按鈕從未綁定。init.js 保留一份宣告，
+// 有用到的 api-client.js / utils.js 仍可取用。
 document.addEventListener('DOMContentLoaded', () => {
   const urlBar = document.getElementById('url-bar');
   const viewport = document.getElementById('viewport');
@@ -51,16 +38,16 @@ document.addEventListener('DOMContentLoaded', () => {
   window.loadPage = function(raw, frame = viewport) {
     let url = String(raw || '').trim();
     if (!url) return '';
-    if (!/^https?:\/\/i.test(url) && url !== 'about:blank') url = 'https://' + url;
+    if (!/^https?:\/\//.test(url) && url !== 'about:blank') url = 'https://' + url;
     if (frame) frame.src = url;
     if (progressBar) progressBar.style.width = '30%';
     return url;
   };
 
+  // 2026-12-24 round3-batch2：舊版 typeof addHistory 永遠是 'undefined'
+  //（只有 window.addHistory，沒有全域詞彙綁定），紀錄永遠寫不進去。
   window.addHistory = function(url) {
     if (!url) return;
-    if (typeof addHistory === 'function') {
-      try { window.addHistoryEntry && window.addHistoryEntry(url); } catch(e) {}
-    }
+    try { if (typeof window.addHistoryEntry === 'function') window.addHistoryEntry(url); } catch(e) {}
   };
 });

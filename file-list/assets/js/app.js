@@ -125,20 +125,65 @@ function withDerivedFields(item) {
   };
 }
 
-async function loadDataset() {
-  if (state.dataset) return state.dataset;
+// 2026-12-24 round3-batch3：loadDataset 原本是單次 fetch、沒有逾時、沒有備援，
+// 任一次載入失敗就讓整頁處理中斷——首頁直接永遠停在 0，也沒有任何提示。
+// 改為 10 秒逾時＋重試一次，兩次都失敗就用上次成功載入的本機快取頂著。
+const DATASET_CACHE_KEY = 'file-list:dataset-cache-v1';
 
-  const res = await fetch(DATA_URL, { cache: 'no-store' });
-  if (!res.ok) {
-    throw new Error('無法載入 files.json');
+async function fetchDatasetOnce(timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-store', signal: controller.signal });
+    if (!res.ok) {
+      throw new Error('無法載入 files.json');
+    }
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
   }
+}
 
-  const raw = await res.json();
-  state.dataset = {
+function readCachedDataset() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(DATASET_CACHE_KEY) || 'null');
+    if (cached && Array.isArray(cached.items)) return cached;
+  } catch (e) {}
+  return null;
+}
+
+function normalizeDataset(raw) {
+  return {
     ...raw,
     items: (raw.items || []).map(withDerivedFields),
     total: (raw.items || []).length
   };
+}
+
+async function loadDataset() {
+  if (state.dataset) return state.dataset;
+
+  let raw = null;
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      raw = await fetchDatasetOnce(10000);
+      break;
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  if (!raw) {
+    const cached = readCachedDataset();
+    if (cached) {
+      state.dataset = normalizeDataset(cached);
+      state.datasetFromCache = true;
+      return state.dataset;
+    }
+    throw lastError || new Error('無法載入 files.json');
+  }
+  state.dataset = normalizeDataset(raw);
+  try { localStorage.setItem(DATASET_CACHE_KEY, JSON.stringify(raw)); } catch (e) {}
   return state.dataset;
 }
 
