@@ -65,10 +65,10 @@
       "riskLevel": "高"
     },
     {
-      "id": "generate-index-js",
-      "path": "generate-index.js",
-      "url": "https://mobsp.qzz.io/generate-index.js",
-      "prettyUrl": "https://mobsp.qzz.io/generate-index.js",
+      "id": "generate-index-py",
+      "path": "generate-index.py",
+      "url": "https://mobsp.qzz.io/generate-index.py",
+      "prettyUrl": "https://mobsp.qzz.io/generate-index.py",
       "name": "generate-index",
       "summary": "前端或建置用 JavaScript 模組",
       "improvements": "模組化、lint/format、型別檢查並壓縮輸出",

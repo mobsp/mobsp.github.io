@@ -1,10 +1,10 @@
 {
-  "name": "",
+  "name": "mobsp",
   "version": "1.0.0",
-  "description": "<div align=\"center\">",
-  "main": "generate-index.js",
+  "description": "莫比空間 - 數位資源整合與導航入口",
+  "main": "generate-index.py",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "sh -c \"! grep -R --exclude-dir=.git -q 'your-supreme-site.com' . && ! grep -R --exclude-dir=.git -q 'unpkg.com;' . && test -f assets/brand/mobsp-icon.png && echo 'placeholder/icon checks passed'\""
   },
   "keywords": [],
   "author": "",
