@@ -58,6 +58,14 @@
             transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s ease;
         }
 
+        /* 2026-12-24 round3-batch4：面板隱藏全靠 Tailwind CDN 的 .hidden；CDN 尚未載入前，
+           VFS／時間軸／Action Sheet／Spotlight／詳情／浮動工具列與預覽區會全部攤開蓋住編輯區。
+           原生 CSS 先兜底隱藏；Tailwind 載入後行為不變（JS 移除 .hidden 時此規則即失效）。 */
+        #vfsOverlay.hidden, #timelineOverlay.hidden, #sheetOverlay.hidden,
+        #spotlightOverlay.hidden, #docDetailModal.hidden, #floatingMenu.hidden,
+        #previewContainer.hidden { display: none !important; }
+        #dynamicPill.opacity-0 { opacity: 0; pointer-events: none; }
+
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
