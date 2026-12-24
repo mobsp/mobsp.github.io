@@ -2,7 +2,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Mobispace Ultimate IDE</title>
-  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- 2026-12-24 round2-batch1：Vue 改用本地檔案，不再依賴 unpkg CDN -->
+  <script src="/assets/vendor/vue.global.prod.js"></script>
   
   <style>
     /* 核心基礎設定 */
@@ -34,6 +35,9 @@
       padding: 12px;
       box-sizing: border-box;
     }
+
+    /* 2026-12-24 round2-batch1：Vue 掛載前隱藏未編譯樣板，避免 {{ }} 外露 */
+    [v-cloak] { display: none; }
 
     /* 終極編輯器外框 */
     .editor-card {
@@ -214,7 +218,7 @@
 <link rel="alternate" hreflang="x-default" href="https://mobsp.qzz.io/tol/Editor/index.html"><link rel="preconnect" href="https://gstatic.com" crossorigin=""><meta property="og:type" content="website"><link rel="preconnect" href="https://gstatic.com" crossorigin=""><meta name="description" content="Mobispace Ultimate IDE | MOBSP"><link rel="canonical" href="https://mobsp.qzz.io/tol/Editor/index.html"><meta property="og:title" content="Mobispace Ultimate IDE"><meta property="og:description" content="Mobispace Ultimate IDE | MOBSP"><meta property="og:url" content="https://mobsp.qzz.io/tol/Editor/index.html"><meta property="og:site_name" content="MOBSP"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Mobispace Ultimate IDE"><meta name="twitter:description" content="Mobispace Ultimate IDE | MOBSP"><meta name="theme-color" content="#0b1020"><link rel="manifest" href="/manifest.json"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="/assets/brand/apple-mobsp-icon.png"></head>
 <body>
 
-  <div id="app">
+  <div id="app" v-cloak>
     <div class="editor-card">
       
       <div class="toolbar">
@@ -256,8 +260,8 @@
 
     createApp({
       setup() {
-        const viewMode = ref('code'); / 'code' 或 'preview'
-        const currentLang = ref('html'); / 'html', 'css', 'js'
+        const viewMode = ref('code'); // 'code' 或 'preview'
+        const currentLang = ref('html'); // 'html', 'css', 'js'
         const iframeRef = ref(null);
         const toastMessage = ref('');
         let toastTimeout = null;
@@ -309,7 +313,7 @@
             // 插入兩個空白作為縮排
             target.value = val.substring(0, start) + '  ' + val.substring(end);
             target.selectionStart = target.selectionEnd = start + 2;
-            activeCode.value = target.value; / 更新雙向綁定
+            activeCode.value = target.value; // 更新雙向綁定
           }
         };
 

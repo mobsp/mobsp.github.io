@@ -2212,7 +2212,29 @@ async function initMobiSpace() {
                         String(
                             randomItem.message || ''
                         );
+                } else {
+                    /*
+                     * 2026-12-24 round2-batch1：
+                     * 查詢回傳錯誤或無資料時也要離開
+                     * SYNCING，否則跑馬燈永遠停在
+                     *「正在從雲端同步」。
+                     */
+                    vTag.textContent =
+                        'OFFLINE | STABLE';
+
+                    mqText.textContent =
+                        '常駐保護機制運作中...';
                 }
+            } else {
+                /*
+                 * 2026-12-24 round2-batch1：
+                 * Supabase SDK 未載入時同樣離開 SYNCING。
+                 */
+                vTag.textContent =
+                    'OFFLINE | STABLE';
+
+                mqText.textContent =
+                    '常駐保護機制運作中...';
             }
         } catch (error) {
             console.warn(
@@ -2228,7 +2250,21 @@ async function initMobiSpace() {
         }
     };
 
-    await initNoticeLine();
+    /*
+     * 2026-12-24 round2-batch1：
+     * 跑馬燈查詢不得擋住下方 Chat / 控制中心等 UI
+     * 事件綁定。舊寫法 await initNoticeLine() 會在
+     * notices 查詢卡住時，讓所有按鈕一直沒有監聽器
+     *（控制中心、機器人助理點了都沒反應）。
+     * 改為背景執行；initNoticeLine 內部已有 try/catch，
+     * 這裡再補一道 catch，避免未處理的 rejection。
+     */
+    initNoticeLine().catch(error => {
+        console.warn(
+            '[MobiSpace] Notice load failed:',
+            error
+        );
+    });
 
     /* =====================================================
      * Chat
