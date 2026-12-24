@@ -17,15 +17,30 @@ LEDGER_PATH = Path("data/expen-trac-data.json")
 REQUEST_TIMEOUT = 30
 MAX_RETRIES = 3
 
+# 2026-12-25 round4-batch2：標題與固定 6 張卡一致。
 PRESET_META = {
     "blog": "部落格",
-    "tol": "工具庫",
-    "music": "音樂頻道",
-    "shorts": "Shorts",
+    "tol": "工具",
+    "music": "音樂",
+    "shorts": "短影音",
     "wiki": "支援中心",
     "setting": "設定",
     "Expen-Trac": "LINE 記帳",
 }
+
+# 2026-12-25 round4-batch2：首頁卡片滑塊固定為下列 6 張入口卡，
+# 順序固定。設定檔是手動維護的精選入口，不再由全站 HTML 掃描產生；
+# 否則下次同步會把全站頁面（文章列表、工具頁等）寫回
+# data/home-cardslider-config.json，蓋掉重排。
+# 注意：站內沒有 ms-setting.JPEG，設定卡沿用品牌通用圖 ms-logo1.JPEG。
+PINNED_HOME_CARDS = [
+    {"id": "blog", "title": "部落格", "url": "/blog/", "image": "/assets/brand/ms-blog.JPEG"},
+    {"id": "music", "title": "音樂", "url": "/music/", "image": "/assets/brand/ms-music.JPEG"},
+    {"id": "shorts", "title": "短影音", "url": "/shorts/", "image": "/assets/brand/ms-shorts.JPEG"},
+    {"id": "tol", "title": "工具", "url": "/tol/", "image": "/assets/brand/ms-tools.JPEG"},
+    {"id": "wiki", "title": "支援中心", "url": "/wiki/", "image": "/assets/brand/ms-wiki.JPEG"},
+    {"id": "setting", "title": "設定", "url": "/setting/", "image": "/assets/brand/ms-logo1.JPEG"},
+]
 
 
 def create_github_session(token: str) -> requests.Session:
@@ -249,6 +264,9 @@ def scan_html_files() -> list[str]:
 def build_dynamic_cards(html_files: list[str]) -> list[dict]:
     """
     根據 HTML 檔案產生首頁卡片設定。
+
+    2026-12-25 round4-batch2：此函式不再驅動首頁設定檔寫入
+    （改用 PINNED_HOME_CARDS），僅保留供參考。
     """
     dynamic_cards = []
 
@@ -576,11 +594,12 @@ def main():
     )
 
     # ---------------------------------------------------------
-    # 2. 產生動態首頁卡片
+    # 2. 首頁卡片：固定 6 張入口（round4-batch2）
     # ---------------------------------------------------------
-    dynamic_cards = build_dynamic_cards(
-        html_files
-    )
+    # 不再用 build_dynamic_cards() 的全站掃描結果：掃描會把全站
+    # 數十個頁面寫成卡片，蓋掉手動重排。掃描仍執行、僅供日誌計數；
+    # 設定檔內容一律使用上方 PINNED_HOME_CARDS。
+    dynamic_cards = [dict(card) for card in PINNED_HOME_CARDS]
 
     # ---------------------------------------------------------
     # 3. Atomic 寫入 home card config
@@ -598,7 +617,7 @@ def main():
     validate_json_file(CONFIG_PATH)
 
     print(
-        f"自動化掃描完成！"
+        f"首頁卡片同步完成（固定 6 張入口）！"
         f"已成功更新 {len(dynamic_cards)} 筆資料至 "
         f"{CONFIG_PATH}"
     )

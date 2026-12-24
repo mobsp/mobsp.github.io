@@ -694,143 +694,6 @@
             cursor: wait;
         }
 
-        #floating-chat-trigger {
-            position: fixed;
-            bottom: calc(85px + env(safe-area-inset-bottom));
-            right: max(20px, env(safe-area-inset-right));
-            width: 50px;
-            height: 50px;
-            background: var(--primary-color);
-            color: #000;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
-            z-index: 998;
-            cursor: pointer;
-            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        #floating-chat-trigger:hover {
-            transform: scale(1.1);
-        }
-
-        #floating-chat-box {
-            position: fixed;
-            bottom: calc(145px + env(safe-area-inset-bottom));
-            right: max(20px, env(safe-area-inset-right));
-            width: min(340px, calc(100vw - 40px));
-            height: min(450px, calc(var(--viewport-height) - 190px));
-            max-height: calc(100dvh - 190px);
-            background: rgba(22, 22, 26, 0.95);
-            backdrop-filter: blur(25px);
-            -webkit-backdrop-filter: blur(25px);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            border-radius: 20px;
-            z-index: 998;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
-            transform: scale(0);
-            transform-origin: bottom right;
-            opacity: 0;
-            pointer-events: none;
-            transition: all 0.3s cubic-bezier(0.19, 1, 0.22, 1);
-        }
-
-        /* 2026-12-24 round3-batch1：原本全站沒有這條規則，setChatOpen
-           只切換 class，盒子永遠停在 scale(0) / opacity 0，點了也看不見。
-           這是機器人助理在真實瀏覽器無反應的主因（jsdom 只驗 classList，
-           所以上一輪實測測不出來）。 */
-        #floating-chat-box.active {
-            transform: scale(1);
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .chat-box-header {
-            padding: 12px 16px;
-            background: rgba(255, 255, 255, 0.05);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-weight: 700;
-            font-size: 13px;
-        }
-
-        .chat-box-close {
-            cursor: pointer;
-            opacity: 0.6;
-            font-size: 16px;
-        }
-
-        .chat-box-body {
-            flex: 1;
-            min-height: 0;
-            padding: 12px;
-            overflow-y: auto;
-            font-size: 13px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .chat-msg {
-            padding: 8px 12px;
-            border-radius: 10px;
-            max-width: 88%;
-            line-height: 1.4;
-            word-break: break-word;
-            white-space: pre-wrap;
-        }
-
-        .chat-msg.system {
-            background: rgba(255, 255, 255, 0.1);
-            align-self: flex-start;
-        }
-
-        .chat-msg.user {
-            background: var(--primary-color);
-            color: #000;
-            align-self: flex-end;
-            font-weight: 500;
-        }
-
-        .chat-box-footer {
-            padding: 10px;
-            padding-bottom: calc(10px + env(safe-area-inset-bottom));
-            background: rgba(0, 0, 0, 0.2);
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            display: flex;
-            gap: 8px;
-        }
-
-        .chat-input {
-            flex: 1;
-            min-width: 0;
-            background: rgba(255, 255, 255, 0.1);
-            border: none;
-            padding: 8px 12px;
-            border-radius: 8px;
-            color: #fff;
-            font-size: 13px;
-            outline: none;
-        }
-
-        .chat-send-btn {
-            background: var(--primary-color);
-            border: none;
-            padding: 0 12px;
-            border-radius: 8px;
-            font-weight: 700;
-            cursor: pointer;
-            color: #000;
-        }
-
         .app-footer {
             flex-shrink: 0;
             padding: 15px 20px calc(15px + env(safe-area-inset-bottom));
@@ -872,26 +735,9 @@
             outline-offset: 3px;
         }
 
-        /*
-         * 33. 手機 Chatbox 不再固定 340px。
-         */
         @media (max-width: 520px) {
             .app-main.layout-grid {
                 grid-template-columns: repeat(2, 1fr);
-            }
-
-            #floating-chat-box {
-                left: max(12px, env(safe-area-inset-left));
-                right: max(12px, env(safe-area-inset-right));
-                width: auto;
-                bottom: calc(140px + env(safe-area-inset-bottom));
-                height: min(60dvh, 450px);
-                max-height: calc(var(--viewport-height) - 175px);
-                border-radius: 18px;
-            }
-
-            #floating-chat-trigger {
-                right: max(16px, env(safe-area-inset-right));
             }
         }
 
@@ -990,9 +836,9 @@
 
         <a href="/tol/"
            class="action-btn btn-tools"
-           aria-label="前往工具庫">
+           aria-label="前往工具">
             <div class="btn-overlay">
-                <div class="btn-title">工具庫</div>
+                <div class="btn-title">工具</div>
             </div>
         </a>
     </main>
@@ -1009,59 +855,6 @@
             ⚙︎ 莫比控制中心
         </a>
     </footer>
-</div>
-
-<button type="button"
-        id="floating-chat-trigger"
-        title="開啟自動化指令助理"
-        aria-label="開啟自動化指令助理"
-        aria-controls="floating-chat-box"
-        aria-expanded="false">
-    🤖
-</button>
-
-<div id="floating-chat-box"
-     role="dialog"
-     aria-modal="false"
-     aria-labelledby="chat-title"
-     aria-hidden="true">
-
-    <div class="chat-box-header">
-        <span id="chat-title">
-            莫比 AI 智能控制台
-            (<span id="msk-status-badge" style="color:var(--status-red);">LOCKED</span>)
-        </span>
-
-        <button type="button"
-                class="chat-box-close"
-                id="chat-close-btn"
-                aria-label="關閉對話框">
-            ✕
-        </button>
-    </div>
-
-    <div class="chat-box-body" id="chat-messages">
-        <div class="chat-msg system">
-            系統初始化完成。權限預設為關閉狀態。
-            輸入 register:帳號 可註冊會員並獲取 999+ 強度驗證碼。
-            驗證格式：user:帳號 kytk:驗證碼。
-        </div>
-    </div>
-
-    <div class="chat-box-footer">
-        <input type="text"
-               id="chat-input-field"
-               class="chat-input"
-               placeholder="輸入指令或登入驗證..."
-               autocomplete="off"
-               aria-label="輸入指令">
-
-        <button type="button"
-                id="chat-send-btn"
-                class="chat-send-btn">
-            發送
-        </button>
-    </div>
 </div>
 
 <div id="control-sheet"
@@ -1389,14 +1182,11 @@
         if (container.childElementCount > 2) { return; }
         if (!Array.isArray(cards) || !cards.length) { return; }
         var frag = document.createDocumentFragment();
-        /* 2026-12-24 round3-batch1：與 module 的 renderCards 相同，
-           備援渲染也在最前方補回部落格／工具庫 2 張固定入口，
-           不讓同步內容把靜態入口整個換掉。 */
-        var fixedEntries = [
-            { id: 'blog', title: '部落格', url: '/blog/', image: '/assets/brand/ms-blog.JPEG' },
-            { id: 'tools', title: '工具庫', url: '/tol/', image: '/assets/brand/ms-tools.JPEG' }
-        ];
-        fixedEntries.concat(cards).forEach(function (card, index) {
+        /* 2026-12-25 round4-batch2：設定檔已是固定的 6 張入口卡
+           （部落格／音樂／短影音／工具／支援中心／設定），不再於
+           最前方補回部落格／工具庫固定入口，否則部落格與工具會
+           重複出現。round3-batch1 的補回邏輯至此退役。 */
+        cards.forEach(function (card, index) {
             if (!card || typeof card !== 'object') { return; }
             var id = sanitizeId(card.id, 'card-' + (index + 1));
             var title = String(card.title == null ? id : card.title).trim() || id;
@@ -1436,7 +1226,7 @@
 <script>
 /*
  * 獨立 UI 備援（2026-12-24 round3-batch1）：
- * 控制中心與機器人助理的開關只綁在後方 module 的 initMobiSpace() 內，
+ * 控制中心的開關只綁在後方 module 的 initMobiSpace() 內，
  * 而 module 排在無 async/defer 的 Supabase CDN 腳本之後；該腳本卡住時
  * 解析停住、module 永不執行，監聽器根本沒註冊（2026-12-24 19:37 上線
  * 複驗仍無反應）。本腳本不碰 Supabase 腳本標籤與金鑰，只用 classList /
@@ -1450,29 +1240,6 @@
     function $(id) { return document.getElementById(id); }
     function mark(el) { if (el) { el.dataset.mobiFallbackBound = '1'; } }
 
-    var chatTrigger = $('floating-chat-trigger');
-    var chatBox = $('floating-chat-box');
-    var chatClose = $('chat-close-btn');
-    var chatInput = $('chat-input-field');
-    function setChatOpen(open) {
-        if (!chatBox || !chatTrigger) { return; }
-        chatBox.classList.toggle('active', open);
-        chatBox.setAttribute('aria-hidden', String(!open));
-        chatTrigger.setAttribute('aria-expanded', String(open));
-        if (open && chatInput) {
-            requestAnimationFrame(function () { chatInput.focus(); });
-        }
-    }
-    if (chatTrigger && chatBox) {
-        mark(chatTrigger);
-        chatTrigger.addEventListener('click', function () {
-            setChatOpen(!chatBox.classList.contains('active'));
-        });
-    }
-    if (chatClose) {
-        mark(chatClose);
-        chatClose.addEventListener('click', function () { setChatOpen(false); });
-    }
 
     var controlSheet = $('control-sheet');
     var openBtn = $('open-control-btn');
@@ -2023,25 +1790,6 @@ const MobiConfig = {
 let currentCardsData = [];
 
 /* =========================================================
- * Token
- * ========================================================= */
-
-function generate999Token() {
-    const chars =
-        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?';
-
-    let res = 'KYTK-999-';
-
-    for (let i = 0; i < 32; i++) {
-        res += chars.charAt(
-            Math.floor(Math.random() * chars.length)
-        );
-    }
-
-    return res;
-}
-
-/* =========================================================
  * 35. Splash
  * ========================================================= */
 
@@ -2205,28 +1953,13 @@ async function initMobiSpace() {
         mainContainer.replaceChildren();
 
         /*
-         * 2026-12-24 round3-batch1：靜態部落格／工具庫入口不得被輪播吃掉。
-         * 原本 replaceChildren() 整個換掉靜態 2 張按鈕，而設定檔內沒有
-         * /blog/ 與 /tol/ 入口，完整載入後就點不到。改為每次渲染都在
-         * 最前方補回這 2 張固定入口；不寫入 currentCardsData，推送
-         * 設定檔時不會被當成掃描結果。
+         * 2026-12-25 round4-batch2：設定檔已是固定的 6 張入口卡
+         * （部落格／音樂／短影音／工具／支援中心／設定），直接渲染
+         * 設定檔內容，不再於最前方補回部落格／工具庫固定入口，
+         * 否則部落格與工具會重複出現。round3-batch1 的補回邏輯
+         * 至此退役（當時設定檔內沒有 /blog/ 與 /tol/ 入口）。
          */
-        const fixedEntries = [
-            {
-                id: 'blog',
-                title: '部落格',
-                url: '/blog/',
-                image: '/assets/brand/ms-blog.JPEG'
-            },
-            {
-                id: 'tools',
-                title: '工具庫',
-                url: '/tol/',
-                image: '/assets/brand/ms-tools.JPEG'
-            }
-        ];
-
-        [...fixedEntries, ...normalizedCards].forEach(card => {
+        normalizedCards.forEach(card => {
             const a =
                 document.createElement('a');
 
@@ -2472,10 +2205,10 @@ async function initMobiSpace() {
 
     /*
      * 2026-12-24 round2-batch1：
-     * 跑馬燈查詢不得擋住下方 Chat / 控制中心等 UI
+     * 跑馬燈查詢不得擋住下方控制中心等 UI
      * 事件綁定。舊寫法 await initNoticeLine() 會在
      * notices 查詢卡住時，讓所有按鈕一直沒有監聽器
-     *（控制中心、機器人助理點了都沒反應）。
+     *（控制中心點了都沒反應）。
      * 改為背景執行；initNoticeLine 內部已有 try/catch，
      * 這裡再補一道 catch，避免未處理的 rejection。
      */
@@ -2486,112 +2219,7 @@ async function initMobiSpace() {
         );
     });
 
-    /* =====================================================
-     * Chat
-     * ===================================================== */
-
-    const chatTrigger =
-        document.getElementById(
-            'floating-chat-trigger'
-        );
-
-    const chatBox =
-        document.getElementById(
-            'floating-chat-box'
-        );
-
-    const chatClose =
-        document.getElementById(
-            'chat-close-btn'
-        );
-
-    const chatSend =
-        document.getElementById(
-            'chat-send-btn'
-        );
-
-    const chatInput =
-        document.getElementById(
-            'chat-input-field'
-        );
-
-    const chatMessages =
-        document.getElementById(
-            'chat-messages'
-        );
-
-    /* =====================================================
-     * 30. aria-expanded 同步
-     * ===================================================== */
-
-    const setChatOpen = open => {
-        chatBox.classList.toggle(
-            'active',
-            open
-        );
-
-        chatBox.setAttribute(
-            'aria-hidden',
-            String(!open)
-        );
-
-        chatTrigger.setAttribute(
-            'aria-expanded',
-            String(open)
-        );
-
-        if (open) {
-            requestAnimationFrame(() => {
-                chatInput.focus();
-            });
-        }
-    };
-
-    /*
-     * 2026-12-24 round3-batch1：獨立 UI 備援腳本已先綁定開關時，
-     * 這裡不再重複綁定切換監聽器，避免同一次點擊觸發兩次切換而抵消。
-     */
-    if (!chatTrigger.dataset.mobiFallbackBound) {
-        chatTrigger.addEventListener(
-            'click',
-            () => {
-                const open =
-                    chatBox.classList.contains('active');
-
-                setChatOpen(!open);
-            }
-        );
-    }
-
-    if (!chatClose.dataset.mobiFallbackBound) {
-        chatClose.addEventListener(
-            'click',
-            () => setChatOpen(false)
-        );
-    }
-
-    /* =====================================================
-     * 6. appendMsg XSS 修復
-     * ===================================================== */
-
-    const appendMsg = (text, sender) => {
-        const div =
-            document.createElement('div');
-
-        div.className =
-            `chat-msg ${sender}`;
-
-        /*
-         * 所有聊天內容都以純文字輸出。
-         */
-        div.textContent =
-            String(text ?? '');
-
-        chatMessages.appendChild(div);
-
-        chatMessages.scrollTop =
-            chatMessages.scrollHeight;
-    };
+    /* 2026-12-25 round4-batch1：機器人助手（聊天盒）已移除；共用函式 MobiConfig / updateMSKBadge / pushConfigJsonToRepo / triggerActionsWorkflow 保留。 */
 
     /* =====================================================
      * 13. Config Push
@@ -2609,7 +2237,7 @@ async function initMobiSpace() {
 
         if (!auth) {
             alert(
-                '🔒 權限預設為關閉狀態，請先於對話框登入驗證啟用 <MSK>！'
+                '🔒 權限預設為關閉狀態，請先完成驗證啟用 <MSK>！'
             );
 
             return false;
@@ -2670,6 +2298,8 @@ async function initMobiSpace() {
     /* =====================================================
      * 3 / 4. Actions
      *
+     * 2026-12-25 round4-batch1：聊天盒已移除，訊息回饋改用 alert / console。
+     *
      * 原本只是 setTimeout 假裝成功。
      * 這裡改成實際 GitHub workflow_dispatch request。
      *
@@ -2685,10 +2315,7 @@ async function initMobiSpace() {
                 MobiConfig.getAuth();
 
             if (!auth) {
-                appendMsg(
-                    '❌ 權限不足！請先驗證解鎖 <MSK> 權限。',
-                    'system'
-                );
+                alert('❌ 權限不足！請先驗證解鎖 <MSK> 權限。');
 
                 return;
             }
@@ -2697,17 +2324,14 @@ async function initMobiSpace() {
                 String(workflowName || '').trim();
 
             if (!/^[a-zA-Z0-9._-]+\.yml$/i.test(safeWorkflow)) {
-                appendMsg(
-                    '❌ Actions 腳本名稱格式不正確。',
-                    'system'
-                );
+                alert('❌ Actions 腳本名稱格式不正確。');
 
                 return;
             }
 
-            appendMsg(
-                `🚀 正在向 GitHub 發送 Dispatch 觸發 ${safeWorkflow}...`,
-                'system'
+            console.info(
+                '[MobiSpace] Dispatching workflow:',
+                safeWorkflow
             );
 
             try {
@@ -2721,276 +2345,15 @@ async function initMobiSpace() {
                     }
                 );
 
-                appendMsg(
-                    `✅ GitHub 已接受 ${safeWorkflow} 的 workflow_dispatch 請求。`,
-                    'system'
+                alert(
+                    `✅ GitHub 已接受 ${safeWorkflow} 的 workflow_dispatch 請求。`
                 );
             } catch (error) {
-                appendMsg(
-                    `❌ Actions 觸發失敗：${error.message}`,
-                    'system'
+                alert(
+                    `❌ Actions 觸發失敗：${error.message}`
                 );
             }
         };
-
-    /* =====================================================
-     * Command Handler
-     * ===================================================== */
-
-    const handleCommand = async cmd => {
-        const raw =
-            String(cmd ?? '').trim();
-
-        if (!raw) {
-            return;
-        }
-
-        appendMsg(
-            raw,
-            'user'
-        );
-
-        chatInput.value = '';
-
-        if (raw.startsWith('register:')) {
-            const user =
-                raw
-                    .replace('register:', '')
-                    .trim();
-
-            if (!user) {
-                appendMsg(
-                    '註冊失敗，用戶名不能為空。',
-                    'system'
-                );
-
-                return;
-            }
-
-            const newToken =
-                generate999Token();
-
-            MobiConfig.saveUser(
-                user,
-                newToken
-            );
-
-            appendMsg(
-                `🎉 註冊成功！\n帳號: ${user}\n專屬高強度驗證碼:\n${newToken}\n請輸入 user:${user} kytk:${newToken} 啟用權限。`,
-                'system'
-            );
-
-            return;
-        }
-
-        if (
-            raw.includes('user:') &&
-            raw.includes('kytk:')
-        ) {
-            const userMatch =
-                raw.match(
-                    /user:([^\s]+)/
-                );
-
-            const tokenMatch =
-                raw.match(
-                    /kytk:([^\s]+)/
-                );
-
-            if (
-                userMatch &&
-                tokenMatch
-            ) {
-                const u =
-                    userMatch[1];
-
-                const t =
-                    tokenMatch[1];
-
-                const db =
-                    MobiConfig.getUserDB();
-
-                if (db[u] === t) {
-                    MobiConfig.setAuth(
-                        u,
-                        t,
-                        config.authHours
-                    );
-
-                    updateMSKBadge();
-
-                    appendMsg(
-                        `🔓 驗證成功！歡迎 ${u}，<MSK> 秘密密鑰權限已解鎖（有效期限: ${config.authHours} 小時）。`,
-                        'system'
-                    );
-                } else {
-                    appendMsg(
-                        '❌ 驗證失敗！帳號或驗證碼無效。',
-                        'system'
-                    );
-                }
-            }
-
-            return;
-        }
-
-        const auth =
-            MobiConfig.getAuth();
-
-        const lower =
-            raw.toLowerCase();
-
-        if (
-            lower === 'push' ||
-            lower === '同步配置'
-        ) {
-            if (!auth) {
-                appendMsg(
-                    '🔒 權限已被鎖定。請先進行會員驗證解鎖 <MSK>。',
-                    'system'
-                );
-
-                return;
-            }
-
-            appendMsg(
-                '📤 正在同步資料至 data/home-cardslider-config.json...',
-                'system'
-            );
-
-            await pushConfigJsonToRepo();
-
-        } else if (
-            lower === 'scan' ||
-            lower === '掃描'
-        ) {
-            document
-                .getElementById('btn-sync-now')
-                .click();
-
-        } else if (
-            lower === 'clear' ||
-            lower === '清除'
-        ) {
-            chatMessages.replaceChildren();
-
-            appendMsg(
-                '🧹 對話紀錄已清空。',
-                'system'
-            );
-
-        } else if (
-            lower === 'status' ||
-            lower === '狀態'
-        ) {
-            appendMsg(
-                `📊 系統狀態：\n權限: ${
-                    auth
-                        ? `🔓 已解鎖 (${auth.user})`
-                        : '🔒 關閉'
-                }\n主題: ${config.theme}\n佈局: ${config.layout}`,
-                'system'
-            );
-
-        } else if (
-            lower === 'logout' ||
-            lower === '登出'
-        ) {
-            localStorage.removeItem(
-                MobiConfig.authKey
-            );
-
-            updateMSKBadge();
-
-            appendMsg(
-                '🔒 已登出，<MSK> 權限已恢復預設關閉狀態。',
-                'system'
-            );
-
-        } else if (
-            lower.includes('theme') ||
-            lower.includes('主題')
-        ) {
-            appendMsg(
-                '🎨 請至莫比控制中心設定第 2 區塊調整主題樣式。',
-                'system'
-            );
-
-        } else if (
-            lower.includes('time') ||
-            lower.includes('時間')
-        ) {
-            appendMsg(
-                `🕒 當前台北標準時間：${new Date().toLocaleString('zh-TW')}`,
-                'system'
-            );
-
-        } else if (
-            lower.includes('weather') ||
-            lower.includes('天氣')
-        ) {
-            appendMsg(
-                '☀️ 今日數位空間晴朗無雲，適合串流與程式編寫！',
-                'system'
-            );
-
-        } else if (
-            lower.includes('help') ||
-            lower.includes('說明') ||
-            lower === '指令'
-        ) {
-            appendMsg(
-                '📖 常用指令集：\n• register:帳號 註冊\n• push 同步配置\n• scan 深度掃描\n• status 檢視狀態\n• clear 清除紀錄\n• logout 初始化權限',
-                'system'
-            );
-
-        } else {
-            const aiReplies = [
-                `收到指令：「${raw}」，系統正在透過 <MSK> 運算中...`,
-                `已記錄「${raw}」，如有權限需求請先登入驗證。`,
-                `莫比 AI 助理理解您的需求：${raw}。若需更深層自動化，請輸入 register 註冊。`
-            ];
-
-            const rnd =
-                aiReplies[
-                    Math.floor(
-                        Math.random() *
-                        aiReplies.length
-                    )
-                ];
-
-            appendMsg(
-                rnd,
-                'system'
-            );
-        }
-    };
-
-    chatSend.addEventListener(
-        'click',
-        () => handleCommand(
-            chatInput.value
-        )
-    );
-
-    /*
-     * 31. keypress → keydown
-     */
-    chatInput.addEventListener(
-        'keydown',
-        event => {
-            if (
-                event.key === 'Enter' &&
-                !event.isComposing
-            ) {
-                event.preventDefault();
-
-                handleCommand(
-                    chatInput.value
-                );
-            }
-        }
-    );
 
     /* =====================================================
      * Control Sheet
@@ -3356,7 +2719,7 @@ async function initMobiSpace() {
 
                 if (!auth) {
                     alert(
-                        '🔒 權限預設為關閉狀態，請先於對話框登入驗證啟用 <MSK>！'
+                        '🔒 權限預設為關閉狀態，請先完成驗證啟用 <MSK>！'
                     );
 
                     return;
@@ -3574,11 +2937,12 @@ async function initMobiSpace() {
                     );
                 });
 
+            /* 2026-12-25 round4-batch2：標題與固定 6 張卡一致。 */
             const presetMeta = {
                 blog: '部落格',
-                tol: '工具庫',
-                music: '音樂頻道',
-                shorts: 'Shorts',
+                tol: '工具',
+                music: '音樂',
+                shorts: '短影音',
                 wiki: '支援中心',
                 setting: '設定'
             };
@@ -3654,13 +3018,29 @@ async function initMobiSpace() {
                     })
                     .filter(Boolean);
 
-            if (dynamicCards.length > 0) {
+            /*
+             * 2026-12-25 round4-batch2：首頁卡片滑塊固定為 6 張入口卡，
+             * 深度掃描結果只保留這 6 個目標（資料夾入口優先），其餘頁面
+             * 不再變成卡片，並按固定順序排列；否則掃描＋推送會把舊卡片
+             * 寫回設定檔，蓋掉手動重排。beta/ 與 _layouts/ 的排除仍
+             * 保留在上方過濾條件。
+             */
+            const PINNED_CARD_ORDER = ['blog', 'music', 'shorts', 'tol', 'wiki', 'setting'];
+            const pinnedCards = [];
+            for (const wantId of PINNED_CARD_ORDER) {
+                const found =
+                    dynamicCards.find(card => card && card.id === wantId && card.url.endsWith('/')) ||
+                    dynamicCards.find(card => card && card.id === wantId);
+                if (found) { pinnedCards.push(found); }
+            }
+
+            if (pinnedCards.length > 0) {
                 renderCards(
-                    dynamicCards
+                    pinnedCards
                 );
 
                 alert(
-                    `深度掃描成功！共找到 ${dynamicCards.length} 個 HTML / HTM 頁面。可以前往第 6 區塊將資料推送至雲端進行跨裝置同步！`
+                    `深度掃描完成！首頁卡片固定為 ${pinnedCards.length} 張入口（部落格／音樂／短影音／工具／支援中心／設定）。可以前往第 6 區塊將資料推送至雲端進行跨裝置同步！`
                 );
             } else {
                 alert(
@@ -3668,7 +3048,7 @@ async function initMobiSpace() {
                 );
             }
 
-            return dynamicCards;
+            return pinnedCards;
 
         } catch (error) {
             console.error(
