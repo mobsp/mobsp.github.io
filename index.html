@@ -378,6 +378,17 @@
             filter: brightness(0.8);
         }
 
+        /* 靜態備援卡片背景：module 腳本未執行（例如上游同步腳本卡住）
+           而 renderCards 未取代靜態按鈕時，仍顯示圖片而非深色空白。
+           圖片皆為站內現有檔案。 */
+        .btn-blog {
+            background-image: url('/assets/brand/ms-blog.JPEG');
+        }
+
+        .btn-tools {
+            background-image: url('/assets/brand/ms-tools.JPEG');
+        }
+
         .btn-overlay {
             position: absolute;
             bottom: 0;

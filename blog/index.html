@@ -200,13 +200,18 @@ height:58px;
 
 border-radius:15px;
 
-background:
-
+/* 原先只有深色漸層、無任何圖片，故每篇皆呈深灰空白方塊。
+   站內無逐篇縮圖資料（blog/p/list/bloglist.json 為空），
+   改用現有品牌圖作共用縮圖；圖片若載入失敗，下層漸層仍為備援。 */
+background-image:
+url('/assets/brand/ms-post.JPEG'),
 linear-gradient(
 135deg,
 #333,
 #111
 );
+background-size: cover, cover;
+background-position: center, center;
 
 }
 

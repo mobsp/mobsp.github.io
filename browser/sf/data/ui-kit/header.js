@@ -8,7 +8,7 @@ const cacheFirst = async (req) => {
 };
 
 // B. 抗干擾/防爬蟲保護 (限制 Console 偵錯)
-if (process.env.NODE_ENV === 'production') {
+if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'production') {
     setInterval(() => { debugger; }, 1000); 
 }
 
