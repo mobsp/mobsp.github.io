@@ -100,6 +100,8 @@
         /* 主內容區 (檔案列表/網格) */
         .main-content {
             width: 100%;
+            max-width: 960px;
+            margin: 0 auto;
         }
         
         /* 空狀態 */
@@ -126,11 +128,13 @@
         }
 
         /* 格狀檢視 (Grid) */
-        .grid-view { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        /* 2026-12-24 round3-batch3：格狀檢視原本固定 2 欄 + aspect-ratio 1/1，
+           在寬螢幕上每張卡片是數百 px 的正方形巨卡，中間只剩空白預覽區，
+           檔名／大小／日期全擠在卡片底部。改為依寬度自動分欄、卡片高度由內容決定。 */
+        .grid-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
         .grid-item {
             background: var(--surface-color);
             border-radius: 16px;
-            aspect-ratio: 1 / 1;
             display: flex;
             flex-direction: column;
             position: relative;
@@ -139,16 +143,17 @@
         }
         .grid-item:active { background: var(--surface-hover); }
         .grid-item .preview {
-            flex: 1; display: flex; justify-content: center; align-items: center;
+            flex: none; height: 84px; display: flex; justify-content: center; align-items: center;
             font-size: 10px; color: var(--text-secondary); padding: 12px;
             background: #121212; overflow: hidden; position: relative;
         }
         .grid-item .preview svg { width: 32px; height: 32px; fill: var(--accent-blue); }
         .grid-item .preview.img-preview { background-size: cover; background-position: center; }
         .grid-item .info {
-            padding: 12px; height: 50px; border-top: 1px solid var(--divider);
+            padding: 10px 12px; min-height: 56px; border-top: 1px solid var(--divider);
             display: flex; flex-direction: column; justify-content: center;
         }
+        .grid-item .subtext { font-size: 12px; color: var(--text-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .grid-item .title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
         /* 清單檢視 (List) */
@@ -371,7 +376,8 @@
             if (view === 'grid') {
                 el.innerHTML = '<div class="checkbox' + (selected[i] ? ' checked' : '') + '"></div>' +
                     '<div class="preview">' + icon + '</div>' +
-                    '<div class="info"><div class="title">' + escapeHtml(f.name) + '</div></div>';
+                    '<div class="info"><div class="title">' + escapeHtml(f.name) + '</div>' +
+                    '<div class="subtext">' + escapeHtml(f.size) + ' · ' + escapeHtml(f.date) + '</div></div>';
             } else {
                 el.innerHTML = '<div class="checkbox' + (selected[i] ? ' checked' : '') + '"></div>' +
                     '<div class="icon">' + icon + '</div>' +
